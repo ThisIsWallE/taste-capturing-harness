@@ -52,7 +52,10 @@ async function imageBlock(src: string): Promise<Anthropic.ImageBlockParam> {
 }
 
 async function transcribe(l: Listing) {
-  const imgs = l.images.filter((s) => !s.endsWith(".svg")).slice(0, 2);
+  const usable = l.images.filter((s) => !s.endsWith(".svg"));
+  // Prefer local copies: the remote URL is usually the same photo, and URL sources are refused from restricted networks.
+  const local = usable.filter((s) => !/^https?:/.test(s));
+  const imgs = (local.length ? local : usable).slice(0, 2);
   if (!imgs.length) return null;
   const response = await client.messages.parse({
     model: MODEL,

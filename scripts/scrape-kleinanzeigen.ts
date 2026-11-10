@@ -63,22 +63,26 @@ const bigger = (src: string) => src.replace(/\?rule=\$_\d+\.(JPG|AUTO)/i, "?rule
 function parseSearch(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
-  $("article.aditem").each((_, el) => {
+  // Covers both the legacy markup (article.aditem, BEM classes) and the 2026 Tailwind markup (article[data-adid]).
+  $("article[data-adid]").each((_, el) => {
     const a = $(el);
     const id = a.attr("data-adid");
-    const href = a.attr("data-href") ?? a.find("a.ellipsis").attr("href");
+    const href = a.attr("data-href") ?? a.find("a.ellipsis").attr("href") ?? a.find("h3 a, h2 a").attr("href");
     if (!id || !href) return;
-    const title = a.find("a.ellipsis").first().text().trim() || a.find("h2").text().trim();
+    const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+    const title = clean(a.find("a.ellipsis").first().text()) || clean(a.find("h3, h2").first().text());
     const img = a.find(".imagebox").attr("data-imgsrc") ?? a.find(".imagebox img").attr("src") ?? a.find("img").attr("src");
+    const legacyDate = a.find(".aditem-main--top--right").text();
+    const dateText = legacyDate.trim() ? legacyDate : (clean(a.text()).match(/(Heute|Gestern)|\d{2}\.\d{2}\.\d{4}/i)?.[0] ?? "");
     out.push({
       id: `ka-${id}`,
       source: "kleinanzeigen",
       url: new URL(href, "https://www.kleinanzeigen.de").toString(),
       title,
-      description: a.find(".aditem-main--middle--description").text().trim(),
-      ...parsePrice(a.find(".aditem-main--middle--price-shipping--price").text()),
-      location: a.find(".aditem-main--top--left").text().replace(/\s+/g, " ").trim(),
-      posted_at: parseDate(a.find(".aditem-main--top--right").text()),
+      description: (a.find(".aditem-main--middle--description").text() || a.find("p.text-onSurfaceSubdued").first().text()).trim(),
+      ...parsePrice(a.find(".aditem-main--middle--price-shipping--price").text() || a.find("p.text-title3").first().text()),
+      location: clean(a.find(".aditem-main--top--left").text() || a.find('svg[data-title="locationOutline"]').parent().find("span").first().text()),
+      posted_at: parseDate(dateText),
       category,
       images: img ? [bigger(img)] : [],
       transcription: null,

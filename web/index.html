@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KleinKram — Human & Agent</title>
+<style>
+  :root { --g: #326916; --g2: #86b817; --bg: #f4f4f0; --card: #fff; --ink: #1f2320; --muted: #6b716b; --line: #e2e3dd; --code: #f6f7f3; --hood: #14171a; --hood2: #1d2226; --hoodInk: #d7e0e6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  a { color: var(--g); }
+  .top { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .top .in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: -.02em; color: var(--g); }
+  .logo span { color: var(--g2); }
+  .toggle { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .toggle button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font: inherit; cursor: pointer; color: var(--muted); }
+  .toggle button.on { background: var(--ink); color: #fff; }
+  .spacer { flex: 1; }
+  .hoodSwitch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--muted); user-select: none; }
+  .hoodSwitch .sw { width: 38px; height: 22px; border-radius: 999px; background: #cfd2cb; position: relative; transition: .2s; }
+  .hoodSwitch .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .2s; }
+  .hoodSwitch.on .sw { background: var(--g); } .hoodSwitch.on .sw::after { left: 19px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; transition: margin .25s; }
+  body.hood main, body.hood .top .in { margin-right: min(46vw, 560px); }
+  .hoodPanel { top: 61px !important; }
+  .search { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .search input { flex: 1; min-width: 180px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .btn { background: var(--g); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; cursor: pointer; }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .meta { color: var(--muted); margin: 6px 0 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .pill { background: #fff3cd; color: #6b5300; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
+  .ad { display: grid; grid-template-columns: 160px 1fr auto; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .ad img, .ad .noimg { width: 160px; height: 120px; object-fit: cover; border-radius: 6px; background: #e9eae5; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+  .ad h3 { margin: 0 0 4px; font-size: 15px; color: var(--g); }
+  .ad p { margin: 0; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ad .right { text-align: right; white-space: nowrap; }
+  .ad .price { font-weight: 700; font-size: 15px; }
+  .ad .loc { color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 640px) { .ad { grid-template-columns: 100px 1fr; } .ad img, .ad .noimg { width: 100px; height: 80px; } .ad .right { grid-column: 2; text-align: left; } }
+  .pager { display: flex; gap: 4px; flex-wrap: wrap; margin: 14px 0 40px; }
+  .pager button { min-width: 34px; padding: 6px 8px; border: 1px solid var(--line); background: var(--card); border-radius: 6px; cursor: pointer; font: inherit; }
+  .pager button.on { background: var(--g); color: #fff; border-color: var(--g); }
+
+  /* agent mode */
+  .agentGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; }
+  @media (max-width: 960px) { .agentGrid { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .panel h2 { margin: 0 0 6px; font-size: 18px; }
+  .panel h3 { margin: 16px 0 6px; font-size: 14px; }
+  pre, code { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow-x: auto; margin: 6px 0; position: relative; white-space: pre-wrap; word-break: break-word; }
+  .copy { position: absolute; right: 6px; top: 6px; font-size: 11px; padding: 2px 7px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; }
+  .tool { border-top: 1px solid var(--line); padding: 8px 0; }
+  .tool b { font-family: ui-monospace, monospace; }
+  .tool .d { color: var(--muted); font-size: 12.5px; }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #e8f3dc; color: var(--g); margin-left: 4px; }
+  .chat { display: flex; flex-direction: column; gap: 10px; min-height: 420px; }
+  .msg { max-width: 92%; padding: 9px 12px; border-radius: 14px; white-space: pre-wrap; }
+  .msg.user { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.agent { align-self: flex-start; background: var(--code); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.toolcall { align-self: flex-start; font: 12px ui-monospace, monospace; color: var(--muted); background: transparent; padding: 0 4px; }
+  .appFrame { width: 100%; border: 1px solid var(--line); border-radius: 14px; min-height: 560px; background: #faf8f5; }
+  .chatInput { display: flex; gap: 8px; margin-top: 10px; }
+  .chatInput input { flex: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+  .note { font-size: 12px; color: var(--muted); }
+
+  /* under the hood drawer */
+  .hoodPanel { position: fixed; top: 0; right: 0; bottom: 0; width: min(46vw, 560px); background: var(--hood); color: var(--hoodInk); transform: translateX(100%); transition: transform .25s; z-index: 10; display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,.25); }
+  body.hood .hoodPanel { transform: none; }
+  @media (max-width: 760px) { .hoodPanel { width: 100vw; } body.hood main { margin-right: auto; } }
+  .hoodHead { padding: 12px 14px; display: flex; gap: 6px; align-items: center; border-bottom: 1px solid #2b3236; flex-wrap: wrap; }
+  .hoodHead b { margin-right: 8px; }
+  .hoodHead button { background: var(--hood2); color: var(--hoodInk); border: 1px solid #2f373c; border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .hoodHead button.on { background: var(--g2); color: #10140c; border-color: var(--g2); }
+  .hoodBody { flex: 1; overflow: auto; padding: 10px 14px; font: 12px/1.45 ui-monospace, Menlo, monospace; }
+  .ev { border-left: 3px solid #3b4a52; padding: 4px 8px; margin: 0 0 8px; background: var(--hood2); border-radius: 0 6px 6px 0; word-break: break-word; }
+  .ev.mcp { border-color: #a78bfa; } .ev.web { border-color: var(--g2); } .ev.proto { border-color: #f59e0b; } .ev.err { border-color: #ef4444; }
+  .ev .h { color: #fff; } .ev .t { color: #8b99a3; }
+  .ev details summary { cursor: pointer; color: #9fb0bb; }
+  table.db { border-collapse: collapse; width: 100%; font-size: 11.5px; }
+  table.db th, table.db td { border-bottom: 1px solid #2b3236; padding: 4px 6px; text-align: left; vertical-align: top; }
+  table.db th { color: #9fb0bb; position: sticky; top: -10px; background: var(--hood); }
+  table.db img { width: 52px; border-radius: 4px; }
+  .sw2 { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; border: 1px solid #0003; }
+  .stat { display: inline-block; background: var(--hood2); border-radius: 8px; padding: 6px 10px; margin: 0 6px 6px 0; }
+  .stat b { color: #fff; font-size: 16px; display: block; }
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div class="logo">Klein<span>Kram</span></div>
+  <div class="toggle" id="modeToggle"><button data-mode="human" class="on">👤 Human website</button><button data-mode="agent">🤖 Agent website</button></div>
+  <span class="spacer"></span>
+  <label class="hoodSwitch" id="hoodSwitch"><span class="sw"></span> What's behind the hood?</label>
+</div></div>
+
+<main>
+  <section id="human">
+    <div class="search"><input id="q" value="Kommode" /><input id="loc" value="München" style="max-width:180px" /><button class="btn" id="go">Finden</button></div>
+    <div class="meta" id="meta"></div>
+    <div id="results"></div>
+    <div class="pager" id="pager"></div>
+  </section>
+
+  <section id="agent" hidden>
+    <div class="agentGrid">
+      <div class="panel">
+        <h2>This website is for agents.</h2>
+        <p class="note">No HTML to scroll, no pagination, no cookie banners. One structured database, every photo already transcribed, and a taste harness that asks <i>you</i> — not the page — what you like.</p>
+        <h3>1 · Claude Code (plugin, local MCP over stdio)</h3>
+        <pre>/plugin marketplace add ThisIsWallE/taste-capturing-harness
+/plugin install taste-shop@taste-capturing-harness<button class="copy">copy</button></pre>
+        <h3>2 · Claude.ai / Claude Desktop (custom connector, renders the swipe board inline)</h3>
+        <pre id="connUrl"><button class="copy">copy</button></pre>
+        <p class="note">Expose this server with a tunnel (e.g. <code>npx cloudflared tunnel --url http://localhost:3000</code>) and add <code>https://…/mcp</code> under Settings → Connectors → Add custom connector.</p>
+        <h3>3 · Any agent</h3>
+        <pre>curl <span class="origin"></span>/llms.txt<button class="copy">copy</button></pre>
+        <h3>Tools</h3>
+        <div id="toolList"></div>
+      </div>
+      <div class="panel">
+        <h2>Try it: agent replay</h2>
+        <p class="note">A scripted agent (no LLM) that calls the real tools and hosts the real MCP App exactly like Claude does — open “behind the hood” to watch every call and postMessage.</p>
+        <div class="chat" id="chat"></div>
+        <div class="chatInput"><input id="chatIn" value="Ich suche eine Kommode, max 400 €, bitte nichts Hochglänzendes" /><button class="btn" id="send">Send</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside class="hoodPanel">
+  <div class="hoodHead"><b>Under the hood</b>
+    <button data-tab="log" class="on">Live protocol</button><button data-tab="db">Database</button><button data-tab="profile">taste.md</button><button data-tab="cost">Human vs agent</button>
+    <span class="spacer"></span><button id="hoodClose">✕</button></div>
+  <div class="hoodBody" id="hoodBody"></div>
+</aside>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const origin = location.origin;
+document.querySelectorAll(".origin").forEach((e) => (e.textContent = origin));
+$("#connUrl").prepend(origin + "/mcp");
+document.querySelectorAll(".copy").forEach((b) => (b.onclick = () => navigator.clipboard?.writeText(b.parentElement.textContent.replace(/copy$/, "").trim())));
+
+// ---------------- mode toggle ----------------
+document.querySelectorAll("#modeToggle button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll("#modeToggle button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#human").hidden = b.dataset.mode !== "human"; $("#agent").hidden = b.dataset.mode !== "agent";
+}));
+
+// ---------------- human website ----------------
+const human = { pagesSeen: new Set(), t0: null };
+async function search(page = 1) {
+  const r = await (await fetch(`/api/search?q=${encodeURIComponent($("#q").value)}&page=${page}`)).json();
+  human.pagesSeen.add(page); human.t0 ??= Date.now();
+  $("#meta").innerHTML = `<b>${r.total.toLocaleString("de")} Ergebnisse</b> für „${esc($("#q").value)}“ in ${esc($("#loc").value)} · Seite ${page} von ${r.pages}
+    <span class="pill">👀 You have looked at ${human.pagesSeen.size}/${r.pages} pages. A computer-use agent would need ~${Math.round(r.pages * 25 / 60)} min to read them all.</span>`;
+  $("#results").innerHTML = r.items.map((l) => `<div class="ad">${l.images[0] ? `<img loading="lazy" src="${esc(l.images[0])}">` : `<div class="noimg">Kein Bild</div>`}
+    <div><h3>${esc(l.title)}</h3><p>${esc(l.description)}</p></div>
+    <div class="right"><div class="price">${l.price_type === "free" ? "Zu verschenken" : l.price_eur == null ? "VB" : l.price_eur + " €" + (l.price_type === "VB" ? " VB" : "")}</div><div class="loc">${esc(l.location)}</div><div class="loc">${esc(l.posted_at)}</div></div></div>`).join("");
+  $("#pager").innerHTML = Array.from({ length: r.pages }, (_, i) => `<button class="${i + 1 === page ? "on" : ""}" data-p="${i + 1}">${i + 1}</button>`).join("");
+  document.querySelectorAll("#pager button").forEach((b) => (b.onclick = () => { search(+b.dataset.p); scrollTo(0, 0); }));
+}
+$("#go").onclick = () => search(1);
+search(1);
+
+// ---------------- tool docs ----------------
+fetch("/api/tools").then((r) => r.json()).then((tools) => {
+  $("#toolList").innerHTML = tools.map((t) => `<div class="tool"><b>${esc(t.name)}</b>${t.ui ? `<span class="tag">renders UI</span>` : ""}${t.visibility.includes("model") ? "" : `<span class="tag" style="background:#eee;color:#666">app-only</span>`}
+    <div class="d">${esc(t.description.split(". ")[0])}.</div>
+    <details><summary class="d">input schema</summary><pre>${esc(JSON.stringify(t.inputSchema, null, 1))}</pre></details></div>`).join("");
+});
+
+// ---------------- under the hood ----------------
+const events = [];
+let tab = "log";
+$("#hoodSwitch").onclick = () => { document.body.classList.toggle("hood"); $("#hoodSwitch").classList.toggle("on"); renderHood(); };
+$("#hoodClose").onclick = () => { document.body.classList.remove("hood"); $("#hoodSwitch").classList.remove("on"); };
+document.querySelectorAll(".hoodHead [data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll(".hoodHead [data-tab]").forEach((x) => x.classList.toggle("on", x === b)); renderHood(); }));
+const es = new EventSource("/api/events");
+es.onmessage = (m) => { events.push({ kind: "tool", ...JSON.parse(m.data) }); if (tab === "log") renderHood(); };
+function protoLog(dir, msg) { events.push({ kind: "proto", ts: new Date().toISOString(), dir, msg }); if (tab === "log") renderHood(); }
+
+async function renderHood() {
+  if (!document.body.classList.contains("hood")) return;
+  const body = $("#hoodBody");
+  if (tab === "log") {
+    body.innerHTML = `<div class="note" style="color:#8b99a3;margin-bottom:8px">Tool calls hit the same handlers whether they come from Claude via <span style="color:#a78bfa">MCP</span> or from this page via <span style="color:var(--g2)">HTTP</span>. <span style="color:#f59e0b">Orange</span> = JSON-RPC between the embedded MCP App (iframe) and its host.</div>` +
+      events.slice(-120).reverse().map((e) => e.kind === "tool"
+        ? `<div class="ev ${e.error ? "err" : e.via}"><span class="h">${esc(e.via.toUpperCase())} ▸ ${esc(e.tool)}</span> <span class="t">${e.ms} ms · ${esc(e.ts.slice(11, 19))}</span>
+            <details><summary>args</summary>${esc(JSON.stringify(e.args))}</details><details><summary>result</summary>${esc(e.error || e.result)}</details></div>`
+        : `<div class="ev proto"><span class="h">${esc(e.dir)} ${esc(e.msg.method || (e.msg.result !== undefined ? "result #" + e.msg.id : "error"))}</span> <span class="t">${esc(e.ts.slice(11, 19))}</span>
+            <details><summary>message</summary>${esc(JSON.stringify(e.msg).slice(0, 1500))}</details></div>`).join("");
+  } else if (tab === "db") {
+    const r = await (await fetch("/api/db?limit=120")).json();
+    body.innerHTML = `<div style="margin-bottom:8px;color:#8b99a3">listings.json · ${r.total} rows · the photo is transcribed into columns the agent (and the taste model) can use</div>
+      <table class="db"><tr><th></th><th>id / title</th><th>€</th><th>style</th><th>color</th><th>material · finish</th><th>legs · handles</th><th>size</th><th>cond.</th></tr>` +
+      r.rows.map((l) => { const t = l.transcription || {}; return `<tr><td>${l.images[0] ? `<img src="${esc(l.images[0])}">` : "–"}</td><td>${esc(l.id)}<br><span style="color:#8b99a3">${esc(l.title)}</span></td><td>${l.price_eur ?? "VB"}</td><td>${esc(t.style || "—")}</td>
+        <td>${t.primary_color ? `<span class="sw2" style="background:${esc(t.primary_color)}"></span> ` : ""}${esc(t.color_family || "")}</td><td>${esc((t.material || "") + " · " + (t.finish || ""))}</td><td>${esc((t.legs || "") + " · " + (t.handles || ""))}</td><td>${t.width_cm_est ? t.width_cm_est + "×" + t.height_cm_est : ""}</td><td>${esc(t.condition || "")}</td></tr>`; }).join("") + `</table>`;
+  } else if (tab === "profile") {
+    const md = await (await fetch("/api/profile")).text();
+    body.innerHTML = `<pre style="background:var(--hood2);border-color:#2b3236;color:var(--hoodInk)">${esc(md)}</pre>`;
+  } else if (tab === "cost") {
+    const r = await (await fetch(`/api/search?q=Kommode`)).json();
+    const toolCalls = events.filter((e) => e.kind === "tool");
+    const ms = toolCalls.reduce((a, e) => a + e.ms, 0);
+    body.innerHTML = `<div class="stat"><b>${r.total}</b>results for “Kommode”</div><div class="stat"><b>${r.pages}</b>pages à 25</div>
+      <div class="stat"><b>~${Math.round(r.pages * 25 / 60)} min</b>computer use: screenshot+read per page (~25 s)</div>
+      <div class="stat"><b>${toolCalls.length}</b>agent tool calls so far</div><div class="stat"><b>${ms.toFixed(0)} ms</b>total server time for them</div>
+      <p style="color:#8b99a3">The human site leaves taste to the human: you scroll, you judge each photo. Computer use automates the scrolling but not the judging — it still doesn't know what <i>you</i> like. The agent site separates the two: retrieval is one query, and taste is learned from a few swipes. Run <code>npm run benchmark</code> for the simulated comparison.</p>`;
+  }
+}
+
+// ---------------- agent replay: a tiny MCP Apps host + scripted agent ----------------
+const chat = $("#chat");
+let lastSession = null;
+function say(role, text) { const d = document.createElement("div"); d.className = "msg " + role; d.textContent = text; chat.append(d); d.scrollIntoView({ block: "nearest" }); return d; }
+async function tool(name, args) {
+  say("toolcall", `⚙ ${name}(${JSON.stringify(args)})`);
+  const r = await fetch("/api/tools/" + name, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(args) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error);
+  return { content: [{ type: "text", text: j.text }], structuredContent: j.data };
+}
+
+function mountApp(toolResult) {
+  const iframe = document.createElement("iframe");
+  iframe.className = "appFrame"; iframe.setAttribute("sandbox", "allow-scripts allow-popups"); iframe.src = "/ui/board.html";
+  chat.append(iframe);
+  const send = (msg) => { protoLog("host → view", msg); iframe.contentWindow.postMessage(msg, "*"); };
+  const reply = (id, result) => send({ jsonrpc: "2.0", id, result });
+  window.addEventListener("message", async (e) => {
+    if (e.source !== iframe.contentWindow) return;
+    const m = e.data; if (!m || m.jsonrpc !== "2.0") return;
+    if (m.method !== "ui/notifications/size-changed") protoLog("view → host", m);
+    switch (m.method) {
+      case "ui/initialize":
+        return reply(m.id, { protocolVersion: "2026-01-26", hostInfo: { name: "kleinkram-demo-host", version: "0.1" }, hostCapabilities: { serverTools: {}, message: {}, updateModelContext: {} }, hostContext: { theme: "light", displayMode: "inline", availableDisplayModes: ["inline"] } });
+      case "ui/notifications/initialized":
+        return send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: toolResult });
+      case "tools/call":
+        try { reply(m.id, await (async () => { const r = await fetch("/api/tools/" + m.params.name, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(m.params.arguments || {}) }); const j = await r.json(); return r.ok ? { content: [{ type: "text", text: j.text }], structuredContent: j.data } : { isError: true, content: [{ type: "text", text: j.error }] }; })()); }
+        catch (err) { send({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: err.message } }); }
+        return;
+      case "ui/update-model-context": return reply(m.id, {});
+      case "ui/message":
+        reply(m.id, {});
+        say("user", m.params.content.map((c) => c.text).join("\n"));
+        return agentAfterBoard();
+      case "ui/notifications/size-changed":
+        iframe.style.height = Math.max(560, Math.min(1400, m.params.height + 4)) + "px"; return;
+      default:
+        if (m.id != null) reply(m.id, {});
+    }
+  });
+}
+
+// Very small "NLU" so the scripted agent can translate words into tool arguments (Claude does this for real).
+function parseIntent(text) {
+  const t = text.toLowerCase();
+  const constraints = {}; const avoid = []; const prefer = [];
+  const max = t.match(/(?:max(?:imal)?|unter|bis|under|<)\s*(\d+)\s*(?:€|eur|euro)?/); if (max) constraints.max_price = +max[1];
+  const width = t.match(/(\d+)\s*cm\s*(?:breit|wide)/); if (width) constraints.max_width_cm = +width[1];
+  const map = { "hochglanz|hochglänz|glossy|glänz": "finish=glossy", "weiß|weiss|white": "color=white", "pastell|pastel": "color=pastel", "spanplatte|ikea|particle": "material=particle-board", "antik|barock|antique": "style=antique-baroque" };
+  for (const [re, key] of Object.entries(map)) {
+    const m = t.match(new RegExp(`(?:nicht|kein|keine|no|not|nichts)\\s+\\S*\\s*(?:${re})|(?:${re})\\S*\\s+(?:nein|no)`));
+    if (m) avoid.push(key); else if (new RegExp(re).test(t) && !/nicht|kein|no/.test(t)) prefer.push(key);
+  }
+  if (/nichts hochgl|keine? hochgl|not glossy|no gloss/.test(t) && !avoid.includes("finish=glossy")) avoid.push("finish=glossy");
+  if (/hell|light wood|helles holz/.test(t)) prefer.push("color=light-wood");
+  if (/mid.?century|60er|70er|retro/.test(t)) prefer.push("style=mid-century");
+  return { query: /kommode|commode|dresser/.test(t) ? "Kommode" : text, constraints, avoid, prefer };
+}
+
+$("#send").onclick = async () => {
+  const text = $("#chatIn").value.trim(); if (!text) return;
+  chat.innerHTML = ""; say("user", text);
+  const t0 = performance.now();
+  await tool("get_taste_profile", {});
+  const intent = parseIntent(text);
+  say("agent", `Got it. I'll search the KleinKram database and learn your taste visually.\nConstraints: ${JSON.stringify(intent.constraints)} · avoid: ${intent.avoid.join(", ") || "–"} · prefer: ${intent.prefer.join(", ") || "–"}`);
+  const r = await tool("start_taste_session", intent);
+  lastSession = r.structuredContent.state.session_id;
+  say("agent", r.content[0].text.split(" Cards:")[0] + `\n(${(performance.now() - t0).toFixed(0)} ms so far.) Swipe a few rounds, then press “Show my top 3”.`);
+  mountApp(r);
+};
+
+async function agentAfterBoard() {
+  const r = await tool("get_recommendations", { session_id: lastSession, k: 3 });
+  say("agent", r.content[0].text);
+  const d = say("agent", "Shall I remember this taste for next time? ");
+  const b = document.createElement("button"); b.className = "btn"; b.textContent = "Yes, save to taste.md"; b.style.marginLeft = "6px";
+  b.onclick = async () => { const s = await tool("save_taste_profile", { session_id: lastSession }); say("agent", s.content[0].text.slice(0, 900) + "…"); b.disabled = true; };
+  d.append(b);
+}
+</script>
+</body>
+</html>

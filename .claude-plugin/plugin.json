@@ -1,0 +1,21 @@
+{
+  "name": "taste-shop",
+  "version": "0.1.0",
+  "description": "Agent-first shopping with a taste-capturing harness: swipe board (MCP App), moodboard, top-3 picks and a long-term taste.md.",
+  "author": { "name": "ThisIsWallE" },
+  "repository": "https://github.com/ThisIsWallE/taste-capturing-harness",
+  "keywords": ["shopping", "taste", "mcp-apps", "recommendation", "e-commerce"],
+  "mcpServers": {
+    "taste-shop": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "cd \"${CLAUDE_PLUGIN_ROOT}\" && { [ -d node_modules ] || npm install --silent --no-fund --no-audit >&2; } && { [ -f data/listings.json ] || npx tsx scripts/seed.ts >&2; } && exec npx tsx src/mcp/stdio.ts"
+      ],
+      "env": {
+        "TASTE_PROFILE_DIR": "${HOME}/.taste-shop/profile",
+        "PORT": "3000"
+      }
+    }
+  }
+}

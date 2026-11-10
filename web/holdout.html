@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Holdout labels</title>
+<style>
+  :root { --bg: #f6f5f2; --card: #fff; --ink: #1d1d1b; --muted: #74716b; --line: #e3e0da; --on: #2f7d4f; }
+  body { margin: 0; font: 14px/1.45 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { color: var(--muted); margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .it { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .it img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+  .it .b { padding: 8px 10px; }
+  .it .t { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stars { display: flex; gap: 4px; margin-top: 6px; }
+  .stars button { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 4px 0; cursor: pointer; font: inherit; }
+  .stars button.on { background: var(--on); color: #fff; border-color: var(--on); }
+  .bar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; display: flex; gap: 10px; align-items: center; }
+  .save { background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; cursor: pointer; }
+  .save:disabled { opacity: .4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Your one-shot test set</h1>
+  <p>Rate each Kommode once, by gut feeling: 1 = no way … 5 = I'd buy it. These items are never shown on the swipe board, so they test whether the harness really captured your taste. After saving, labels are frozen.</p>
+  <div class="grid" id="grid"></div>
+  <div class="bar"><button class="save" id="save" disabled>Save labels (final)</button><span id="status"></span></div>
+</div>
+<script>
+const ratings = {};
+(async () => {
+  const r = await fetch("/api/holdout"); const d = await r.json();
+  if (d.error) { document.getElementById("grid").textContent = d.error; return; }
+  if (d.frozen) { document.getElementById("status").textContent = "Labels are frozen (" + Object.keys(d.labels.ratings).length + " rated). Run: npm run holdout -- score <session_id>"; }
+  const g = document.getElementById("grid");
+  for (const l of d.items) {
+    const el = document.createElement("div"); el.className = "it";
+    el.innerHTML = `<img src="${l.images[0] || ""}"><div class="b"><div class="t">${l.title}</div><div style="color:#888;font-size:12px">${l.price_eur ?? "VB"} € · ${l.location}</div>
+      <div class="stars">${[1,2,3,4,5].map((n) => `<button data-n="${n}" ${d.frozen ? "disabled" : ""}>${n}</button>`).join("")}</div></div>`;
+    if (d.frozen && d.labels.ratings[l.id]) el.querySelector(`[data-n="${d.labels.ratings[l.id]}"]`).classList.add("on");
+    el.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+      ratings[l.id] = +b.dataset.n; el.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      const done = Object.keys(ratings).length; document.getElementById("status").textContent = `${done}/${d.items.length} rated`;
+      document.getElementById("save").disabled = done < d.items.length;
+    }));
+    g.append(el);
+  }
+  document.getElementById("save").onclick = async () => {
+    if (!confirm("Freeze these labels? You only get to do this once.")) return;
+    const r = await fetch("/api/holdout/labels", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ratings }) });
+    document.getElementById("status").textContent = r.ok ? "Saved & frozen. Now run a taste session, then: npm run holdout -- score <session_id>" : (await r.json()).error;
+    document.getElementById("save").disabled = true;
+  };
+})();
+</script>
+</body>
+</html>

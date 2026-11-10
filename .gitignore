@@ -1,0 +1,7 @@
+node_modules/
+data/sessions/
+data/profile/
+data/raw/
+.env
+*.tmp
+data/holdout/

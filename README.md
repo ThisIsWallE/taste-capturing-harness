@@ -1,0 +1,117 @@
+# Taste-capturing harness
+
+**Taste capturing harness for a purchasing agent, on top of an agent-first shopping database.**
+
+A study MVP. A Kleinanzeigen-style second-hand marketplace ("Kommode in München") is rebuilt the way an agent
+would want it: one structured database, where every product photo is transcribed into attributes. On top of
+that sits a harness that learns *your* taste from a few swipes on a visual board inside Claude. It shows a
+moodboard and returns a top 3 with reasons. What it learns is stored long-term in `taste.md`.
+
+| Human website | Agent website + "under the hood" |
+|---|---|
+| ![](docs/img/human-site.jpg) | ![](docs/img/under-the-hood.jpg) |
+
+| Taste board (MCP App) | Top 3 + moodboard |
+|---|---|
+| ![](docs/img/board.jpg) | ![](docs/img/results.jpg) |
+
+## Quick start
+
+```bash
+npm install
+npm run seed        # synthetic dataset: 320 Kommoden + noise, with procedurally drawn photos (already committed)
+npm start           # http://localhost:3000
+```
+
+- `http://localhost:3000`: the marketplace. Toggle **Human website ⇄ Agent website**, and flip **"What's behind the hood?"** to see the live protocol, the database with photo transcriptions, `taste.md`, and a human-vs-agent cost comparison. In Agent mode, send the prefilled message to watch a scripted agent drive the real tools and host the real MCP App.
+- `http://localhost:3000/board?q=Kommode`: the taste board on its own.
+- `http://localhost:3000/mcp`: the MCP endpoint (Streamable HTTP).
+
+## Use it from Claude
+
+**Claude.ai / Claude Desktop (inline visual board).** The swipe board is an [MCP App](https://github.com/modelcontextprotocol/ext-apps), so it renders inside the chat.
+```bash
+npm start
+npx cloudflared tunnel --url http://localhost:3000     # or ngrok
+```
+Then go to Settings → Connectors → *Add custom connector* → `https://<tunnel>/mcp`. Ask: *"Ich suche eine Kommode, max 300 €, nichts Hochglänzendes."*
+
+**Claude Code (plugin).**
+```
+/plugin marketplace add ThisIsWallE/taste-capturing-harness
+/plugin install taste-shop@taste-capturing-harness
+```
+A terminal can't render MCP Apps. The plugin therefore also starts the web server, and the agent hands you a `localhost:3000/board?session=…` link. The `taste-shopping` skill tells Claude the workflow. Your profile lives in `~/.taste-shop/profile/taste.md`.
+
+## How it works
+
+```
+ listings.json  ◀── scripts/scrape-kleinanzeigen.ts (real ads)  ──▶ scripts/transcribe.ts (Claude vision → attributes)
+      │          ◀── scripts/seed.ts (synthetic ads + SVG photos)
+      ▼
+ src/core/db.ts         agent query: keyword + attribute filters + constraints, one call
+ src/taste/features.ts  transcription → sparse interpretable features ("legs=tapered")
+ src/taste/model.ts     evidence-count preference model, active-learning card selection, MMR top-k, explanations
+ src/taste/session.ts   one shopping intent + its swipes; convergence/confidence; moodboard
+ src/taste/profile.ts   long-term memory: taste.json (truth) + taste.md (rendered, hard rules editable)
+ src/core/tools.ts      the agent API, defined once
+   ├─ src/mcp/server.ts   … as MCP tools + ui://taste/board.html (MCP App)
+   └─ src/web/server.ts   … as /api/tools/* for the website, /mcp over HTTP, /llms.txt
+ ui/board.html          the swipe board + moodboard (works in Claude, in the demo host, or standalone)
+```
+
+**Tools:** `search_listings`, `get_listing`, `start_taste_session` (renders the board), `submit_feedback`,
+`refine_session`, `get_recommendations` (renders top 3 + moodboard), `save_taste_profile`, `get_taste_profile`,
+`update_taste_profile`, `list_attributes`. Two more (`board_get_state`, `board_get_cards`) are app-only: the
+board can call them, but the model never sees them, so photos never go into the model's context.
+
+See **[docs/DESIGN.md](docs/DESIGN.md)** for the reasoning: why a database, how taste is captured, the options for visual support in Claude, and why `taste.md` alone isn't enough (it's a hybrid here).
+
+## Evaluation
+
+**1. Simulated shoppers** (`npm run benchmark` → [`eval/results.md`](eval/results.md)): 6 personas with hidden taste × 5 seeds. Metric: share of the final top 3 that is in the persona's true top 10.
+
+| Strategy | precision@3 |
+|---|---|
+| Human website (newest first) | 7% |
+| Agent query, no taste | 7% |
+| Harness, random cards (ablation), after rounds 1→4 | 18% → 39% → 47% → 58% |
+| **Harness, active learning, after rounds 1→4** | **18% → 50% → 66% → 77%** |
+
+Time to a shortlist: about 24 s of swiping (2 rounds) plus about 0.1 s of server time, versus about 2 min (modelled) for computer use to scroll to the first 3 good matches. Computer use also still doesn't know what you like.
+
+**2. Your own one-shot test set** (do it once, before you start using the harness):
+```bash
+npm run holdout -- create --n 30     # held-out listings never appear on the board
+open http://localhost:3000/holdout   # rate each 1–5 once → labels freeze
+# … do a taste session in Claude or on /board …
+npm run holdout -- score <session_id>
+```
+This reports nDCG@3 and precision@3 of the harness against your labels, compared with newest-first, relevance-only and random.
+
+## Real data
+
+The cloud sandbox this was built in can't reach kleinanzeigen.de, so the committed dataset is synthetic. Its photos are drawn *from* the attributes, so what you see is what the model learns over. To use real ads, on your machine:
+```bash
+npm run scrape -- "https://www.kleinanzeigen.de/s-muenchen/kommode/k0l6411" --pages 3 --details --merge
+ANTHROPIC_API_KEY=… npm run transcribe          # Claude vision → structured attributes (structured outputs)
+```
+The scraper is deliberately slow (1.5 s between requests) and low-volume. Check the site's terms before using it. It was written against Kleinanzeigen's current markup but is **untested against the live site**, so expect to adjust selectors.
+
+## Scripts
+
+| | |
+|---|---|
+| `npm start` | web + MCP over HTTP on :3000 |
+| `npm run mcp` | MCP over stdio (+ web side-car) |
+| `npm test` / `npm run typecheck` | unit tests / types |
+| `npm run benchmark` | simulated-persona evaluation |
+| `npm run holdout -- …` | one-shot human test set |
+
+## Out of scope / next
+
+Large-scale scraping, ratings and real checkout are out of scope. Price is only a filter. Natural next steps:
+- visual-embedding features (similarity to loved photos)
+- "this or that" pairwise cards
+- per-category attribute schemas generated by Claude
+- a shared taste vocabulary across shops

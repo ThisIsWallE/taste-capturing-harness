@@ -1,0 +1,12 @@
+{
+  "name": "taste-capturing-harness",
+  "owner": { "name": "ThisIsWallE" },
+  "metadata": { "description": "Taste capturing harness for a purchasing agent with an agent-first shopping database" },
+  "plugins": [
+    {
+      "name": "taste-shop",
+      "source": "./",
+      "description": "Shop a (simulated) second-hand marketplace through an agent: one-call search over transcribed listings, a visual swipe board that learns your taste, a moodboard, a top-3 list, and a long-term taste.md."
+    }
+  ]
+}

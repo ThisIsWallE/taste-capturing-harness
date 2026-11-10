@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Taste board</title>
+<style>
+  :root {
+    --bg: #faf8f5; --bg2: #f1ece6; --card: #ffffff; --ink: #1e1b18; --muted: #7a726a; --line: #e6dfd6;
+    --like: #2f9e6e; --love: #e2557a; --nope: #8b8580; --accent: #5b5bd6; --chip: #f3efe9; --shadow: 0 10px 30px rgba(40, 30, 20, .12);
+    --g1: #ffd9c7; --g2: #d9e4ff; --g3: #e3f5df;
+  }
+  [data-theme="dark"] {
+    --bg: #1b1a19; --bg2: #232120; --card: #2a2826; --ink: #f2eee9; --muted: #a59d94; --line: #3a3633; --chip: #34312e;
+    --shadow: 0 10px 30px rgba(0,0,0,.4); --g1: #4a2f28; --g2: #2a3150; --g3: #26382a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 14px 16px 18px; }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  header .q { color: var(--muted); }
+  .spacer { flex: 1; }
+  .conf { display: flex; gap: 4px; align-items: center; color: var(--muted); font-size: 12px; }
+  .conf i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: inline-block; }
+  .conf i.on { background: var(--like); }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; }
+  button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button:disabled { opacity: .4; cursor: default; }
+  .iconbtn { padding: 4px 9px; }
+
+  /* taste bubbles — Image Playground-like concept pills */
+  .bubbles { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; min-height: 30px; }
+  .bubble { display: inline-flex; gap: 6px; align-items: center; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; background: var(--chip); border: 1px solid var(--line); animation: pop .35s ease; }
+  .bubble.pos { background: linear-gradient(135deg, var(--g3), var(--g2)); }
+  .bubble.neg { text-decoration: line-through; color: var(--muted); }
+  .bubble b { font-weight: 600; }
+  .bubble .x { cursor: pointer; opacity: .5; }
+  .bubble .x:hover { opacity: 1; }
+  .hint { color: var(--muted); font-size: 12px; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; margin-top: 8px; }
+  @media (max-width: 700px) { .main { grid-template-columns: 1fr; } }
+
+  /* deck */
+  .deckArea { position: relative; }
+  .deck { position: relative; height: 450px; max-width: 460px; margin: 0 auto; }
+  .results-mood .collage { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+  .results-mood .collage .tile.love { grid-column: auto; grid-row: auto; }
+  .card { position: absolute; inset: 0; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; touch-action: none; user-select: none; transition: transform .25s ease, opacity .25s ease; border: 1px solid var(--line); }
+  .card.behind { transform: scale(.95) translateY(12px); opacity: .7; pointer-events: none; }
+  .card.behind2 { transform: scale(.9) translateY(24px); opacity: .35; pointer-events: none; }
+  .card .img { flex: 1; min-height: 0; background: var(--bg2) center/cover no-repeat; position: relative; }
+  .card .img img { width: 100%; height: 100%; object-fit: cover; object-position: center 75%; display: block; pointer-events: none; }
+  .card .meta { padding: 10px 14px 12px; }
+  .card .title { font-weight: 650; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .sub { color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; }
+  .card .price { color: var(--ink); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip { font-size: 11.5px; padding: 3px 8px; border-radius: 999px; background: var(--chip); border: 1px solid transparent; cursor: pointer; }
+  .chip.blame { border-color: var(--love); color: var(--love); text-decoration: line-through; }
+  .stamp { position: absolute; top: 18px; padding: 4px 12px; border: 3px solid; border-radius: 10px; font-weight: 800; font-size: 22px; letter-spacing: .05em; opacity: 0; transform: rotate(-12deg); }
+  .stamp.like { left: 18px; color: var(--like); }
+  .stamp.nope { right: 18px; color: var(--nope); transform: rotate(12deg); }
+  .stamp.love { left: 50%; translate: -50% 0; color: var(--love); transform: rotate(0); }
+  .controls { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
+  .controls.swipe button { width: 52px; height: 52px; border-radius: 50%; font-size: 20px; padding: 0; box-shadow: var(--shadow); }
+  .controls.swipe .small { width: 40px; height: 40px; font-size: 15px; align-self: center; }
+  .progress { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); text-align: center; border: 2px dashed var(--line); border-radius: 22px; padding: 20px; }
+
+  /* moodboard */
+  .mood { background: linear-gradient(160deg, var(--g1), var(--g2) 55%, var(--g3)); border-radius: 22px; padding: 12px; min-height: 200px; }
+  .mood h2 { font-size: 13px; margin: 0 0 8px; font-weight: 650; display: flex; justify-content: space-between; }
+  .collage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .collage .tile { aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--card); position: relative; animation: pop .4s ease; }
+  .collage .tile.love { grid-column: span 2; grid-row: span 2; }
+  .collage .tile img { width: 100%; height: 100%; object-fit: cover; }
+  .collage .tile .h { position: absolute; right: 5px; top: 3px; font-size: 13px; }
+  .palette { display: flex; gap: 4px; margin-top: 10px; }
+  .palette i { flex: 1; height: 16px; border-radius: 6px; border: 1px solid rgba(0,0,0,.08); }
+  .summary { font-size: 12.5px; margin-top: 8px; }
+  .mood .emptyMood { color: var(--muted); font-size: 12.5px; padding: 20px 6px; text-align: center; }
+
+  /* results */
+  .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
+  .rcard { background: var(--card); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); display: flex; flex-direction: column; }
+  .rcard .img { aspect-ratio: 4/3; position: relative; background: var(--bg2); }
+  .rcard .img img { width: 100%; height: 100%; object-fit: cover; }
+  .rcard .rank { position: absolute; left: 10px; top: 10px; background: var(--ink); color: var(--bg); border-radius: 999px; width: 28px; height: 28px; display: grid; place-items: center; font-weight: 700; }
+  .rcard .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .rcard .why { font-size: 12px; }
+  .rcard .why span { display: inline-block; background: var(--chip); padding: 2px 7px; border-radius: 999px; margin: 2px 3px 0 0; }
+  .rcard .why .neg { color: var(--muted); }
+  .rcard a { color: var(--accent); font-size: 12.5px; }
+  .toast { position: fixed; left: 50%; bottom: 16px; translate: -50% 0; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 12.5px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: .92; }
+  .loading { color: var(--muted); padding: 40px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading">Loading taste board…</div></div>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+  // ------------------------------------------------------------------
+  // Transport: MCP Apps host (postMessage JSON-RPC) or standalone (fetch)
+  // ------------------------------------------------------------------
+  const inHost = window.parent !== window;
+  const qs = new URLSearchParams(location.search);
+  let rpcId = 0;
+  const pending = new Map();
+  let hostCaps = {};
+  const log = (...a) => { try { console.debug("[board]", ...a); } catch {} };
+
+  function rpc(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = ++rpcId;
+      pending.set(id, { resolve, reject });
+      window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+      setTimeout(() => { if (pending.has(id)) { pending.delete(id); reject(new Error("timeout: " + method)); } }, 30000);
+    });
+  }
+  const notify = (method, params) => window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+
+  async function callTool(name, args) {
+    if (inHost) {
+      const r = await rpc("tools/call", { name, arguments: args });
+      if (r.isError) throw new Error((r.content || []).map((c) => c.text).join(" ") || "tool error");
+      return r.structuredContent || {};
+    }
+    const res = await fetch("/api/tools/" + name, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(args) });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error);
+    return j.data || {};
+  }
+
+  window.addEventListener("message", (e) => {
+    const m = e.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id != null && pending.has(m.id) && ("result" in m || "error" in m)) {
+      const p = pending.get(m.id); pending.delete(m.id);
+      m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result);
+      return;
+    }
+    switch (m.method) {
+      case "ui/notifications/tool-result": onToolResult(m.params); break;
+      case "ui/notifications/host-context-changed": applyContext(m.params); break;
+      case "ui/resource-teardown": window.parent.postMessage({ jsonrpc: "2.0", id: m.id, result: {} }, "*"); break;
+      case "ping": if (m.id != null) window.parent.postMessage({ jsonrpc: "2.0", id: m.id, result: {} }, "*"); break;
+    }
+  });
+
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) document.documentElement.dataset.theme = ctx.theme;
+  }
+
+  // ------------------------------------------------------------------
+  // State
+  // ------------------------------------------------------------------
+  const S = { view: "loading", state: null, cards: {}, deck: [], i: 0, roundFb: [], blame: new Set(), mood: null, results: null, busy: false, sentResults: false };
+  const $app = document.getElementById("app");
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1800); }
+
+  async function onToolResult(result) {
+    const sc = (result && result.structuredContent) || {};
+    log("tool-result", sc);
+    if (!sc.state) { $app.innerHTML = `<div class="loading">${esc((result.content || [])[0]?.text || "No session.")}</div>`; return; }
+    if (sc.view === "results") { S.state = sc.state; S.results = sc.results; S.mood = sc.moodboard; S.view = "results"; await ensureCards([...sc.results.map((r) => r.listing.id), ...sc.moodboard.pinned.map((p) => p.id)]); render(); return; }
+    await loadSession(sc.state.session_id, sc.state.batch);
+  }
+
+  async function loadSession(sessionId, batch) {
+    const d = await callTool("board_get_state", { session_id: sessionId, ...(batch && batch.length ? { batch_ids: batch } : {}) });
+    S.state = d.state; S.mood = d.moodboard; Object.assign(S.cards, d.cards);
+    const seen = new Set(Object.keys(d.state.signals || {}));
+    S.deck = d.state.batch.filter((id) => !seen.has(id)); S.i = 0; S.roundFb = [];
+    S.view = "board"; render();
+  }
+
+  async function ensureCards(ids) {
+    const missing = ids.filter((id) => !S.cards[id] || !S.cards[id].image || !String(S.cards[id].image).startsWith("data:") && !String(S.cards[id].image).startsWith("http"));
+    if (!missing.length) return;
+    const d = await callTool("board_get_cards", { ids: missing });
+    Object.assign(S.cards, d.cards);
+  }
+
+  // ------------------------------------------------------------------
+  // Actions
+  // ------------------------------------------------------------------
+  async function react(signal) {
+    if (S.busy || S.view !== "board") return;
+    const id = S.deck[S.i];
+    if (!id) return;
+    const fb = { listing_id: id, signal };
+    if (signal === "dislike" && S.blame.size) fb.reasons = [...S.blame];
+    S.roundFb.push(fb); S.blame = new Set();
+    // optimistic local moodboard
+    if (signal === "love" || signal === "like") { S.mood.pinned = [...S.mood.pinned.filter((p) => p.id !== id), { id, love: signal === "love" }]; }
+    animateOut(signal);
+    S.i++;
+    setTimeout(async () => {
+      if (S.i >= S.deck.length) await submitRound(true);
+      else render();
+    }, 230);
+  }
+
+  function undo() {
+    if (!S.i || S.busy) return;
+    S.i--; const fb = S.roundFb.pop();
+    if (fb) S.mood.pinned = S.mood.pinned.filter((p) => p.id !== fb.listing_id);
+    render();
+  }
+
+  async function submitRound(next) {
+    if (!S.roundFb.length && next) return;
+    S.busy = true; render();
+    try {
+      const d = await callTool("submit_feedback", { session_id: S.state.session_id, feedback: S.roundFb, next_batch: next });
+      S.roundFb = [];
+      if (next) {
+        toast(`Round ${d.state.round} · learned from ${d.state.reactions} reactions`);
+        await loadSession(d.state.session_id, d.state.batch);
+        pushContext();
+      } else { S.state = d.state; }
+    } catch (e) { toast("Error: " + e.message); }
+    S.busy = false; render();
+  }
+
+  async function showTop() {
+    S.busy = true; render();
+    try {
+      if (S.roundFb.length) await submitRound(false);
+      const d = await callTool("get_recommendations", { session_id: S.state.session_id, k: 3 });
+      S.results = d.results; S.mood = d.moodboard; S.state = d.state;
+      await ensureCards([...d.results.map((r) => r.listing.id), ...d.moodboard.pinned.map((p) => p.id)]);
+      S.view = "results";
+      if (inHost && !S.sentResults) {
+        S.sentResults = true;
+        const lines = d.results.map((r) => `${r.rank}. ${r.listing.title} (${r.listing.price}) [${r.listing.id}]`).join("\n");
+        rpc("ui/message", { role: "user", content: [{ type: "text", text: `I'm done swiping (session ${S.state.session_id}). My board's top 3:\n${lines}\nMy taste: ${d.moodboard.summary}\nPlease walk me through them and ask whether to save this to my taste profile.` }] }).catch(() => {});
+      }
+    } catch (e) { toast("Error: " + e.message); }
+    S.busy = false; render();
+  }
+
+  async function dropBubble(key, wasPositive) {
+    // clicking ✕ on a learned bubble = "no, that's not me" → turns into an explicit avoid / un-prefer
+    try {
+      const d = await callTool("refine_session", { session_id: S.state.session_id, ...(wasPositive ? { avoid: [key] } : { prefer: [key] }) });
+      S.state = { ...S.state, ...d.state, batch: S.state.batch };
+      toast(wasPositive ? `Got it — less “${key.split("=")[1]}”` : `OK — “${key.split("=")[1]}” is back in`);
+      pushContext(); render();
+    } catch (e) { toast(e.message); }
+  }
+
+  function pushContext() {
+    if (!inHost || !S.state) return;
+    const t = S.state.taste;
+    rpc("ui/update-model-context", {
+      content: [{ type: "text", text: `Taste board ${S.state.session_id}: ${S.state.reactions} reactions so far. Likes: ${t.likes.map((x) => x.key).join(", ") || "–"}. Dislikes: ${t.dislikes.map((x) => x.key).join(", ") || "–"}. Confidence: ${S.state.confidence.level}.` }],
+      structuredContent: { session_id: S.state.session_id, taste: t, confidence: S.state.confidence },
+    }).catch(() => {});
+  }
+
+  // ------------------------------------------------------------------
+  // Swipe gestures
+  // ------------------------------------------------------------------
+  let drag = null;
+  function bindDrag(el) {
+    el.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".chip")) return;
+      drag = { x: e.clientX, y: e.clientY, el }; el.setPointerCapture(e.pointerId); el.style.transition = "none";
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
+      el.querySelector(".stamp.like").style.opacity = Math.max(0, dx / 110);
+      el.querySelector(".stamp.nope").style.opacity = Math.max(0, -dx / 110);
+      el.querySelector(".stamp.love").style.opacity = Math.max(0, -dy / 110 - Math.abs(dx) / 200);
+    });
+    const end = (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = null;
+      el.style.transition = "";
+      if (dy < -110 && Math.abs(dx) < 120) react("love");
+      else if (dx > 110) react("like");
+      else if (dx < -110) react("dislike");
+      else { el.style.transform = ""; el.querySelectorAll(".stamp").forEach((s) => (s.style.opacity = 0)); }
+    };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  }
+  function animateOut(signal) {
+    const el = document.querySelector(".card.top");
+    if (!el) return;
+    const t = { like: "translate(600px, 40px) rotate(25deg)", dislike: "translate(-600px, 40px) rotate(-25deg)", love: "translate(0, -700px)", skip: "translate(0, 600px)" }[signal];
+    el.style.transform = t; el.style.opacity = 0;
+  }
+  document.addEventListener("keydown", (e) => {
+    if (S.view !== "board") return;
+    if (e.key === "ArrowRight") react("like");
+    else if (e.key === "ArrowLeft") react("dislike");
+    else if (e.key === "ArrowUp") react("love");
+    else if (e.key === "ArrowDown") react("skip");
+    else if (e.key === "Backspace") undo();
+  });
+
+  // ------------------------------------------------------------------
+  // Render
+  // ------------------------------------------------------------------
+  const img = (id) => (S.cards[id] && S.cards[id].image) || "";
+  function confDots(c) { const n = { low: 1, medium: 2, high: 3 }[c.level] || 0; return `<span class="conf" title="${esc(c.reason)}">${[1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")} ${esc(c.level)} confidence</span>`; }
+  function bubbles() {
+    const t = S.state.taste;
+    if (!t.likes.length && !t.dislikes.length) return `<span class="hint">Swipe → like · ← nope · ↑ love. Tap an attribute chip before swiping left to say <i>what</i> you dislike.</span>`;
+    return [...t.likes.map((x) => `<span class="bubble pos" title="weight ${x.weight}"><b>${esc(x.label)}</b><span class="x" data-drop="${esc(x.key)}" data-pos="1">✕</span></span>`),
+            ...t.dislikes.map((x) => `<span class="bubble neg" title="weight ${x.weight}">${esc(x.label)}<span class="x" data-drop="${esc(x.key)}" data-pos="0">↺</span></span>`)].join("");
+  }
+  function moodHtml() {
+    const m = S.mood || { pinned: [], palette: [], summary: "" };
+    const tiles = m.pinned.slice().reverse().slice(0, 9).map((p) => `<div class="tile ${p.love ? "love" : ""}">${img(p.id) ? `<img src="${esc(img(p.id))}" alt="">` : ""}<span class="h">${p.love ? "♥" : ""}</span></div>`).join("");
+    return `<div class="mood"><h2><span>Moodboard</span><span class="hint">${m.pinned.length} pinned</span></h2>
+      ${m.pinned.length ? `<div class="collage">${tiles}</div>` : `<div class="emptyMood">Things you like or love collect here.</div>`}
+      ${m.palette && m.palette.length ? `<div class="palette">${m.palette.map((c) => `<i style="background:${esc(c)}"></i>`).join("")}</div>` : ""}
+      ${m.summary && m.summary !== "No clear signal yet." ? `<div class="summary">${esc(m.summary)}</div>` : ""}</div>`;
+  }
+  function cardHtml(id, cls) {
+    const c = S.cards[id]; if (!c) return "";
+    const chips = (c.chips || []).map((ch) => `<span class="chip ${cls === "top" && S.blame.has(ch.key) ? "blame" : ""}" data-key="${esc(ch.key)}" title="tap: this is what I don't like">${esc(ch.label)}</span>`).join("");
+    return `<div class="card ${cls}" data-id="${esc(id)}">
+      <div class="img">${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}
+        <span class="stamp like">LIKE</span><span class="stamp nope">NOPE</span><span class="stamp love">LOVE</span></div>
+      <div class="meta"><div class="title">${esc(c.title)}</div>
+        <div class="sub"><span class="price">${esc(c.price)}</span><span>${esc(c.location)}</span>${c.size_cm ? `<span>${esc(c.size_cm)} cm</span>` : ""}</div>
+        <div class="chips">${chips}</div></div></div>`;
+  }
+
+  function render() {
+    if (S.view === "loading") return;
+    const st = S.state;
+    const head = `<header><h1>Taste board</h1><span class="q">“${esc(st.query)}” · ${st.candidates_total} matches · round ${st.round}</span><span class="spacer"></span>${confDots(st.confidence)}
+      ${inHost && (hostCaps.displayModes || []).includes?.("fullscreen") ? `<button class="iconbtn" id="fs" title="Fullscreen">⤢</button>` : ""}</header>`;
+    if (S.view === "results") {
+      const rs = S.results.map((r) => { const c = S.cards[r.listing.id] || r.listing; return `<div class="rcard"><div class="img">${c.image ? `<img src="${esc(c.image)}">` : ""}<span class="rank">${r.rank}</span></div>
+        <div class="body"><b>${esc(r.listing.title)}</b><div class="hint">${esc(r.listing.price)} · ${esc(r.listing.location)}</div>
+        <div class="why">${r.because.map((b) => `<span>✓ ${esc(b.label)}</span>`).join("")}${r.despite.map((b) => `<span class="neg">↯ ${esc(b.label)}</span>`).join("")}</div>
+        <div class="hint">${r.signal ? `you ${r.signal}d this` : "new for you"} · match ${r.score}</div>
+        ${r.listing.url && r.listing.url.startsWith("http") ? `<a href="${esc(r.listing.url)}" target="_blank" rel="noopener">Open listing ↗</a>` : ""}</div></div>`; }).join("");
+      $app.innerHTML = `${head}<div class="bubbles">${bubbles()}</div><div class="results">${rs}</div>
+        <div class="main results-mood" style="grid-template-columns:1fr"><div>${moodHtml()}</div></div>
+        <div class="controls"><button id="more">Keep swiping</button></div>`;
+      document.getElementById("more").onclick = () => loadSession(st.session_id).then(() => { if (!S.deck.length) callTool("submit_feedback", { session_id: st.session_id, feedback: [], next_batch: true }).then((d) => loadSession(d.state.session_id, d.state.batch)); });
+    } else {
+      const remaining = S.deck.slice(S.i, S.i + 3);
+      const deck = remaining.length
+        ? remaining.map((id, k) => cardHtml(id, k === 0 ? "top" : k === 1 ? "behind" : "behind2")).reverse().join("")
+        : `<div class="empty">${S.busy ? "Learning from your picks…" : "Round done."}</div>`;
+      $app.innerHTML = `${head}<div class="bubbles">${bubbles()}</div>
+        <div class="main"><div class="deckArea"><div class="deck">${deck}</div>
+          <div class="controls swipe">
+            <button class="small" id="undo" title="Undo (Backspace)" ${S.i ? "" : "disabled"}>↶</button>
+            <button id="nope" title="Nope (←)" style="color:var(--nope)">✕</button>
+            <button id="love" title="Love (↑)" style="color:var(--love)">♥</button>
+            <button id="like" title="Like (→)" style="color:var(--like)">✓</button>
+            <button class="small" id="skip" title="Skip (↓)">↓</button></div>
+          <div class="progress">${Math.min(S.i + 1, S.deck.length)} / ${S.deck.length} in this round · ${st.reactions + S.roundFb.length} reactions total</div></div>
+          <div>${moodHtml()}<div class="controls"><button class="primary" id="top" ${st.reactions + S.roundFb.length < 3 || S.busy ? "disabled" : ""}>Show my top 3</button></div></div></div>`;
+      const top = document.querySelector(".card.top");
+      if (top) bindDrag(top);
+      document.querySelectorAll(".card.top .chip").forEach((ch) => (ch.onclick = () => { const k = ch.dataset.key; S.blame.has(k) ? S.blame.delete(k) : S.blame.add(k); ch.classList.toggle("blame"); }));
+      document.getElementById("nope").onclick = () => react("dislike");
+      document.getElementById("like").onclick = () => react("like");
+      document.getElementById("love").onclick = () => react("love");
+      document.getElementById("skip").onclick = () => react("skip");
+      document.getElementById("undo").onclick = undo;
+      document.getElementById("top").onclick = showTop;
+    }
+    document.querySelectorAll("[data-drop]").forEach((x) => (x.onclick = () => dropBubble(x.dataset.drop, x.dataset.pos === "1")));
+    const fs = document.getElementById("fs");
+    if (fs) fs.onclick = () => rpc("ui/request-display-mode", { mode: "fullscreen" }).catch(() => {});
+  }
+
+  // size reporting for hosts
+  if (inHost && "ResizeObserver" in window) {
+    new ResizeObserver(() => notify("ui/notifications/size-changed", { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight })).observe(document.documentElement);
+  }
+
+  // ------------------------------------------------------------------
+  // Boot
+  // ------------------------------------------------------------------
+  (async () => {
+    if (inHost) {
+      try {
+        const init = await rpc("ui/initialize", { appInfo: { name: "taste-board", version: "0.1.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2026-01-26" });
+        hostCaps = { displayModes: init.hostContext?.availableDisplayModes || [] };
+        applyContext(init.hostContext);
+        notify("ui/notifications/initialized", {});
+      } catch (e) { log("init failed", e); }
+      // standalone-in-iframe fallback (e.g. our own demo page passes ?session=)
+      if (qs.get("session")) loadSession(qs.get("session"));
+    } else {
+      if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+      const sid = qs.get("session");
+      if (sid) loadSession(sid).catch((e) => ($app.innerHTML = `<div class="loading">${esc(e.message)}</div>`));
+      else {
+        const q = qs.get("q") || "Kommode";
+        const d = await callTool("start_taste_session", { query: q });
+        history.replaceState(null, "", "?session=" + d.state.session_id);
+        loadSession(d.state.session_id, d.state.batch);
+      }
+    }
+  })();
+})();
+</script>
+</body>
+</html>

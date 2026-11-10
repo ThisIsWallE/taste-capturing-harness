@@ -29,12 +29,21 @@ npm start           # http://localhost:3000
 
 ## Use it from Claude
 
-**Claude.ai / Claude Desktop (inline visual board).** The swipe board is an [MCP App](https://github.com/modelcontextprotocol/ext-apps), so it renders inside the chat.
+The swipe board is an [MCP App](https://github.com/modelcontextprotocol/ext-apps), so it renders inside the chat.
+A custom connector in claude.ai **can't use `localhost`**: Claude connects from Anthropic's servers, so it needs a public `https://` URL. There are two ways to test:
+
+**A. Claude Desktop, local (easiest, no tunnel).** Desktop runs the server itself over stdio, the same way the official MCP Apps examples are tested.
 ```bash
-npm start
-npx cloudflared tunnel --url http://localhost:3000     # or ngrok
+npm run desktop-config      # prints a snippet with the absolute paths of your checkout
 ```
-Then go to Settings → Connectors → *Add custom connector* → `https://<tunnel>/mcp`. Ask: *"Ich suche eine Kommode, max 300 €, nichts Hochglänzendes."*
+In Claude Desktop, go to Settings → Developer → *Edit Config*, paste the `taste-shop` entry under `mcpServers`, save, and **restart** Desktop. Start a new chat and ask: *"Ich suche eine Kommode, max 300 €, nichts Hochglänzendes."* Then click *Allow* when Claude asks to display the app.
+
+**B. claude.ai (web/mobile) via a tunnel.**
+```bash
+npm start                   # terminal 1
+npm run tunnel              # terminal 2: Cloudflare quick tunnel, no account needed → https://<random>.trycloudflare.com
+```
+Then go to Settings → Connectors → *Add custom connector* → `https://<random>.trycloudflare.com/mcp`, and enable it for the chat in the connectors menu. The quick-tunnel URL changes on every restart, so you'll have to re-add the connector. ngrok with a fixed domain avoids that. For more, see the [Claude connector testing docs](https://claude.com/docs/connectors/building/testing).
 
 **Claude Code (plugin).**
 ```

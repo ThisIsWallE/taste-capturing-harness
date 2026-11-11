@@ -80,7 +80,7 @@ async function transcribe(l: Listing) {
 
 const dbFile = path.join(DATA_DIR, "listings.json");
 const db = readJson<Listing[]>(dbFile, []);
-const todo = db.filter((l) => (force || !l.transcription) && l.images.some((s) => !s.endsWith(".svg"))).slice(0, limit);
+const todo = db.filter((l) => (force || (!l.transcription && !l.not_a_product)) && l.images.some((s) => !s.endsWith(".svg"))).slice(0, limit);
 console.error(`Transcribing ${todo.length} listings with ${MODEL} …`);
 
 let done = 0;
@@ -91,7 +91,8 @@ async function worker(queue: Listing[]) {
       if (t && t.is_product_photo) {
         const { is_product_photo, ...rest } = t;
         l.transcription = rest;
-      }
+        delete l.not_a_product;
+      } else if (t) l.not_a_product = true; // reviewed: the photo shows no item for sale (e.g. a service ad)
       console.error(`[${++done}/${todo.length}] ${l.id} ${t ? `${t.style} · ${t.color_family}${t.is_product_photo ? "" : " (not a product photo, skipped)"}` : "–"}`);
     } catch (e) {
       if (e instanceof Anthropic.RateLimitError) {

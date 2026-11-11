@@ -16,19 +16,30 @@
 
   /* ---------- split stage: website on the left, the hood revealed on the right ---------- */
   .stage { position: fixed; inset: 0; }
-  .site { position: absolute; inset: 0 auto 0 0; width: var(--split); overflow: auto; background: var(--bg); }
-  .hood { position: absolute; inset: 0 0 0 auto; width: calc(100% - var(--split)); min-width: 0; background: var(--hood); color: var(--hoodInk); display: flex; flex-direction: column; overflow: hidden; }
+  /* The website never resizes: it keeps the full viewport and is clipped away from the right, like a page being peeled.
+     The hood is a stationary full-screen layer underneath, so everything on it stays exactly in place while you drag. */
+  .site { position: absolute; inset: 0; overflow: auto; background: var(--bg); z-index: 2; clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  .hood { position: absolute; inset: 0; z-index: 1; background: var(--hood); color: var(--hoodInk); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--dbw)); }
+  :root { --dbw: max(440px, 50vw); }
+  @media (max-width: 760px) { :root { --dbw: 100vw; } .hood .hcol.side { display: none; } }
+  .hcol { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .hcol.side { border-right: 1px solid var(--hoodLine); }
+  /* page curl: a lit fold on the back of the peeled page plus the shadow it casts onto the layer below */
+  .curl { position: absolute; top: 0; bottom: 0; left: var(--split); width: 46px; z-index: 3; pointer-events: none; transform: translateX(-100%);
+          background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.10) 30%, rgba(0,0,0,.02) 52%, #fbfaf6 68%, #e3e1d9 84%, #b9b7ae 100%); width: 56px; }
+  .curl::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 80px; background: linear-gradient(90deg, rgba(0,0,0,.7), rgba(0,0,0,.25) 35%, rgba(0,0,0,0)); }
+  body:not(.open) .curl { display: none; }
   body.dragging .site, body.dragging .hood { user-select: none; }
   body.dragging iframe { pointer-events: none; }
-  .divider { position: absolute; top: 0; bottom: 0; left: var(--split); width: 0; z-index: 20; }
+  .divider { position: absolute; top: 0; bottom: 0; left: max(16px, var(--split)); width: 0; z-index: 20; }
   .divider .bar { position: absolute; top: 0; bottom: 0; left: -3px; width: 6px; cursor: col-resize; background: transparent; }
-  .divider .bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: var(--g2); opacity: .9; }
+  .divider .bar { left: -16px; width: 20px; }
   .divider .grip { position: absolute; top: 50%; transform: translate(-100%, -50%); left: 0; cursor: col-resize; background: var(--hood); color: var(--hoodInk); border: 0; border-radius: 10px 0 0 10px;
                    padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; font: 600 12px/1 ui-sans-serif, -apple-system, sans-serif; box-shadow: -4px 0 18px rgba(0,0,0,.18); touch-action: none; }
   .divider .grip .dots { width: 4px; height: 22px; background-image: radial-gradient(currentColor 1.2px, transparent 1.3px); background-size: 4px 5px; opacity: .7; }
   .divider .grip .lbl { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .02em; white-space: nowrap; }
   .divider .grip:focus-visible { outline: 2px solid var(--g2); outline-offset: 2px; }
-  body.open .divider .grip { transform: translate(-50%, -50%); border-radius: 10px; padding: 12px 6px; }
+  body.open .divider .grip { transform: translate(-50%, -50%); border-radius: 10px; padding: 12px 6px; background: #fff; color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
   body.open .divider .grip .lbl { display: none; }
 
   /* ---------- top bar ---------- */
@@ -36,9 +47,9 @@
   .top .in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .logo { font-weight: 800; font-size: 20px; letter-spacing: -.02em; color: var(--g); text-decoration: none; }
   .logo span { color: var(--g2); }
-  .toggle { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-  .toggle a { padding: 6px 14px; border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; }
-  .toggle a.on { background: var(--ink); color: #fff; }
+  .logo { display: inline-flex; align-items: baseline; gap: 0; }
+  .logo .ai { color: #fff; background: var(--g); border-radius: 5px; font-size: 13px; padding: 1px 5px; margin-left: 4px; transform: translateY(-2px); }
+  .logo:hover { opacity: .85; }
   .spacer { flex: 1; }
   main { max-width: 1180px; margin: 0 auto; padding: 16px; }
 
@@ -94,7 +105,7 @@
   .hero p.sub { font-size: 17px; color: var(--muted); margin: 0 auto 32px; max-width: 560px; text-wrap: pretty; }
   .cmd { display: flex; align-items: stretch; background: var(--ink); color: #e9efe4; border-radius: 12px; text-align: left; max-width: 720px; margin: 0 auto; overflow: hidden; box-shadow: 0 12px 30px rgba(31,35,32,.15); }
   .cmd .lbl { padding: 10px 14px 0; font-size: 11.5px; color: #9aa59a; letter-spacing: .02em; }
-  .cmd code { display: block; padding: 6px 14px 14px; overflow-x: auto; white-space: nowrap; color: #e9efe4; }
+  .cmd code { display: block; padding: 6px 14px 14px; white-space: pre-wrap; overflow-wrap: anywhere; color: #e9efe4; }
   .cmd code .p { color: var(--g2); user-select: none; }
   .cmd .body { flex: 1; min-width: 0; }
   .cmd button { border: 0; border-left: 1px solid #39403a; background: transparent; color: #e9efe4; padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -175,8 +186,7 @@
 <div class="stage">
   <div class="site" id="site">
     <div class="top"><div class="in">
-      <a class="logo" href="#human">Klein<span>Kram</span></a>
-      <nav class="toggle" id="modeToggle"><a href="#human" data-mode="human" class="on">👤 Human website</a><a href="#agent" data-mode="agent">🤖 Agent website</a></nav>
+      <a class="logo" id="logo" href="#agent" title="Switch to the agent website">Klein<span>Kram</span><span class="ai" hidden>AI</span></a>
       <span class="spacer"></span>
     </div></div>
 
@@ -217,7 +227,7 @@
     <section id="docs" hidden>
       <div class="docs">
         <article>
-          <div class="crumbs"><a href="#agent">Agent website</a> › Documentation</div>
+          <div class="crumbs"><a href="#agent">KleinKramAI</a> › Documentation</div>
           <div class="docHead">
             <h1>Documentation</h1>
             <div class="split">
@@ -238,12 +248,19 @@
   </div>
 
   <aside class="hood" id="hood" aria-label="Under the hood">
-    <div class="hoodHead"><b>Under the hood</b>
-      <button data-tab="db" class="on">Database</button><button data-tab="log">Live protocol</button><button data-tab="profile">taste.md</button><button data-tab="cost">Human vs agent</button>
-    </div>
-    <div class="hoodBody" id="hoodBody"></div>
+    <section class="hcol side">
+      <div class="hoodHead"><b>Under the hood</b>
+        <button data-tab="log" class="on">Live protocol</button><button data-tab="profile">taste.md</button><button data-tab="cost">Human vs agent</button>
+      </div>
+      <div class="hoodBody" id="sideBody"></div>
+    </section>
+    <section class="hcol">
+      <div class="hoodHead"><b>Database</b><span class="t" style="color:var(--hoodMuted)">listings.json + photo transcriptions</span></div>
+      <div class="hoodBody" id="dbBody"></div>
+    </section>
   </aside>
 
+  <div class="curl" aria-hidden="true"></div>
   <div class="divider" id="divider">
     <div class="bar" id="dividerBar"></div>
     <button class="grip" id="grip" type="button" aria-label="Drag to look under the hood" role="separator" aria-orientation="vertical"><span class="dots"></span><span class="lbl">Under the hood</span></button>
@@ -261,23 +278,28 @@ async function copy(text, msg) { try { await navigator.clipboard.writeText(text)
 function route() {
   const v = ["agent", "docs"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "human";
   $("#human").hidden = v !== "human"; $("#agent").hidden = v !== "agent"; $("#docs").hidden = v !== "docs";
-  document.querySelectorAll("#modeToggle a").forEach((a) => a.classList.toggle("on", a.dataset.mode === (v === "docs" ? "agent" : v)));
+  // The logo is the switch: KleinKram (human site) ⇄ KleinKramAI (agent site)
+  const agentSide = v !== "human";
+  $("#logo .ai").hidden = !agentSide;
+  $("#logo").href = agentSide ? "#human" : "#agent";
+  $("#logo").title = agentSide ? "Switch to the human website" : "Switch to the agent website";
+  document.title = agentSide ? "KleinKramAI — for agents" : "KleinKram — Kleinanzeigen München";
   if (v === "docs") loadDocs();
   $("#site").scrollTop = 0;
 }
 addEventListener("hashchange", route);
 
 // ---------------- the divider: drag to reveal the hood ----------------
-const OPEN_DEFAULT = 55;
-let split = 100;
+const OPEN_DEFAULT = () => Math.max(0, 100 - (Math.max(440, innerWidth * 0.5) / innerWidth) * 100);
+let split = 100, hoodShown = false;
 function setSplit(pct, persist = true) {
-  const min = innerWidth < 700 ? 0 : 18;
-  split = pct > 97 ? 100 : Math.max(min, Math.min(100, pct));
+  split = pct > 97 ? 100 : Math.max(0, Math.min(100, pct));
   document.documentElement.style.setProperty("--split", split + "%");
   document.body.classList.toggle("open", split < 100);
   $("#grip").setAttribute("aria-valuenow", String(Math.round(100 - split)));
   if (persist) store.set("split", String(split));
-  if (split < 100) renderHood();
+  if (split < 100 && !hoodShown) { hoodShown = true; renderHood(); }
+  if (split >= 100) hoodShown = false;
 }
 let drag = null;
 function startDrag(e) {
@@ -294,7 +316,7 @@ function endDrag() {
   if (!drag) return;
   const wasClick = !drag.moved;
   drag = null; document.body.classList.remove("dragging");
-  if (wasClick) setSplit(split < 100 ? 100 : OPEN_DEFAULT); else setSplit(split);
+  if (wasClick) setSplit(split < 100 ? 100 : OPEN_DEFAULT()); else setSplit(split);
 }
 for (const el of [$("#grip"), $("#dividerBar")]) {
   el.addEventListener("pointerdown", startDrag);
@@ -305,7 +327,7 @@ for (const el of [$("#grip"), $("#dividerBar")]) {
 $("#grip").addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") { setSplit((split === 100 ? 97 : split) - 5); e.preventDefault(); }
   if (e.key === "ArrowRight") { setSplit(split + 5); e.preventDefault(); }
-  if (e.key === "Enter" || e.key === " ") { setSplit(split < 100 ? 100 : OPEN_DEFAULT); e.preventDefault(); }
+  if (e.key === "Enter" || e.key === " ") { setSplit(split < 100 ? 100 : OPEN_DEFAULT()); e.preventDefault(); }
 });
 
 // ---------------- human website ----------------
@@ -422,11 +444,11 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".split")) $("
 
 // ---------------- under the hood ----------------
 const events = [];
-let tab = "db";
+let tab = "log";
 const db = { cat: "", q: "", rows: [], total: 0, offset: 0, categories: {} };
-document.querySelectorAll(".hoodHead [data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll(".hoodHead [data-tab]").forEach((x) => x.classList.toggle("on", x === b)); renderHood(); }));
+document.querySelectorAll(".hoodHead [data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll(".hoodHead [data-tab]").forEach((x) => x.classList.toggle("on", x === b)); renderSide(); }));
 const es = new EventSource("/api/events");
-es.onmessage = (m) => { events.push(JSON.parse(m.data)); if (tab === "log") renderHood(); };
+es.onmessage = (m) => { events.push(JSON.parse(m.data)); if (tab === "log") renderSide(); };
 
 const CHIP_KEYS = [["style", "style"], ["color_family", "color"], ["material", "material"], ["finish", "finish"], ["era", "era"], ["legs", "legs"], ["handles", "handles"], ["size_class", "size"], ["condition", "condition"]];
 function rowHtml(l) {
@@ -440,6 +462,7 @@ function rowHtml(l) {
       <div class="ids">${esc(l.id)} · ${esc(l.category)} · ${l.price_eur == null ? "VB" : l.price_eur + " €"} · ${esc(l.location)}</div>
       ${t ? `<div class="sum"><span class="k">Photo transcription</span>${esc(t.summary)}</div><div class="chips">${chips}</div>
              <details><summary>raw transcription JSON</summary><pre>${esc(JSON.stringify(t, null, 2))}</pre></details>`
+          : l.not_a_product ? `<div class="sum none"><span class="k">Not a product</span>Haiku found no item for sale in this photo (e.g. a service ad), so the agent never sees this listing.</div>`
           : `<div class="sum none"><span class="k">Not transcribed yet</span>Run <code>npm run transcribe</code>. Until then the agent's search skips this listing.</div>`}
     </div></div>`;
 }
@@ -451,35 +474,44 @@ async function loadDb(append = false) {
 let dbTimer;
 async function renderHood() {
   if (split >= 100) return;
-  const body = $("#hoodBody");
-  if (tab === "db") {
-    if (!body.querySelector(".dbBar")) {
-      await loadDb();
-      const opts = Object.entries(db.categories).map(([c, n]) => `<option value="${esc(c)}" ${c === db.cat ? "selected" : ""}>${esc(c)} (${n.transcribed}/${n.total} transcribed)</option>`).join("");
-      body.innerHTML = `<p class="hnote"><b>listings.json</b>: every listing photo was described by Claude Haiku. Each one has a one-sentence <b>summary</b> plus structured attributes.
-        <b>How they are used:</b> the agent's <code>search_listings</code> matches your words against the title, description, the summary text and the attribute values. That's a keyword match, not semantic search. The taste model and the filters use only the structured attributes.</p>
-        <div class="dbBar"><select id="dbCat" aria-label="Category"><option value="">all categories</option>${opts}</select><input id="dbQ" placeholder="filter, e.g. rattan, brass, Teppich…" value="${esc(db.q)}" aria-label="Filter"></div>
-        <div id="dbMeta" class="hnote"></div><div id="dbRows"></div><div class="more" id="dbMore"></div>`;
-      $("#dbCat").onchange = async (e) => { db.cat = e.target.value; await loadDb(); paintRows(); };
-      $("#dbQ").oninput = (e) => { clearTimeout(dbTimer); dbTimer = setTimeout(async () => { db.q = e.target.value; await loadDb(); paintRows(); }, 200); };
-      paintRows();
-    }
-  } else if (tab === "log") {
+  renderSide();
+  const body = $("#dbBody");
+  if (body.querySelector(".dbBar")) return;
+  await loadDb();
+  const opts = Object.entries(db.categories).map(([c, n]) => `<option value="${esc(c)}" ${c === db.cat ? "selected" : ""}>${esc(c)} (${n.transcribed}/${n.total} transcribed)</option>`).join("");
+  body.innerHTML = `<p class="hnote">Every listing photo was described by Claude Haiku: a one-sentence <b>summary</b> plus structured attributes.
+    <b>How they are used:</b> the agent's <code>search_listings</code> matches your words against the title, description, the summary text and the attribute values. That's a keyword match, not semantic search. The taste model and the filters use only the structured attributes.</p>
+    <div class="dbBar"><select id="dbCat" aria-label="Category"><option value="">all categories</option>${opts}</select><input id="dbQ" placeholder="filter, e.g. rattan, brass, Teppich…" value="${esc(db.q)}" aria-label="Filter"></div>
+    <div id="dbMeta" class="hnote"></div><div id="dbRows"></div><div class="more" id="dbMore"></div>`;
+  $("#dbCat").onchange = async (e) => { db.cat = e.target.value; await loadDb(); paintRows(); };
+  $("#dbQ").oninput = (e) => { clearTimeout(dbTimer); dbTimer = setTimeout(async () => { db.q = e.target.value; await loadDb(); paintRows(); }, 200); };
+  paintRows();
+}
+let sideBusy = false;
+async function renderSide() {
+  if (split >= 100 || sideBusy) return;
+  const body = $("#sideBody");
+  if (tab === "log") {
     body.innerHTML = `<p class="hnote">Tool calls hit the same handlers whether they come from Claude via <span style="color:#a78bfa">MCP</span> or from a page via <span style="color:var(--g2)">HTTP</span>. Use the plugin in Claude and watch them arrive here.</p>` +
       (events.length ? "" : `<p class="hnote">No calls yet.</p>`) +
       events.slice(-120).reverse().map((e) => `<div class="ev ${e.error ? "err" : e.via}"><span class="h">${esc(String(e.via).toUpperCase())} ▸ ${esc(e.tool)}</span> <span class="t">${e.ms} ms · ${esc(String(e.ts).slice(11, 19))}</span>
         <details><summary>args</summary>${esc(JSON.stringify(e.args))}</details><details><summary>result</summary>${esc(e.error || e.result)}</details></div>`).join("");
-  } else if (tab === "profile") {
-    const md = await (await fetch("/api/profile")).text();
-    body.innerHTML = `<pre class="ev" style="white-space:pre-wrap">${esc(md)}</pre>`;
-  } else if (tab === "cost") {
-    const r = await (await fetch(`/api/search?q=Kommode`)).json();
-    const ms = events.reduce((a, e) => a + (e.ms || 0), 0);
-    body.innerHTML = `<div class="stat"><b>${r.total}</b>results for “Kommode”</div><div class="stat"><b>${r.pages}</b>pages à 25</div>
-      <div class="stat"><b>~${Math.max(1, Math.round(r.pages * 25 / 60))} min</b>computer use: screenshot+read per page (~25 s)</div>
-      <div class="stat"><b>${events.length}</b>agent tool calls so far</div><div class="stat"><b>${ms.toFixed(0)} ms</b>total server time for them</div>
-      <p class="hnote">The human site leaves taste to the human: you scroll, you judge each photo. Computer use automates the scrolling but not the judging, so it still doesn't know what <i>you</i> like. The agent site separates the two: retrieval is one query, and taste is learned from a few swipes. Run <code>npm run benchmark</code> for the simulated comparison.</p>`;
+    return;
   }
+  sideBusy = true;
+  try {
+    if (tab === "profile") {
+      const md = await (await fetch("/api/profile")).text();
+      body.innerHTML = `<pre class="ev" style="white-space:pre-wrap">${esc(md)}</pre>`;
+    } else if (tab === "cost") {
+      const r = await (await fetch(`/api/search?q=Kommode`)).json();
+      const ms = events.reduce((a, e) => a + (e.ms || 0), 0);
+      body.innerHTML = `<div class="stat"><b>${r.total}</b>results for “Kommode”</div><div class="stat"><b>${r.pages}</b>pages à 25</div>
+        <div class="stat"><b>~${Math.max(1, Math.round(r.pages * 25 / 60))} min</b>computer use: screenshot+read per page (~25 s)</div>
+        <div class="stat"><b>${events.length}</b>agent tool calls so far</div><div class="stat"><b>${ms.toFixed(0)} ms</b>total server time for them</div>
+        <p class="hnote">The human site leaves taste to the human: you scroll, you judge each photo. Computer use automates the scrolling but not the judging, so it still doesn't know what <i>you</i> like. The agent site separates the two: retrieval is one query, and taste is learned from a few swipes. Run <code>npm run benchmark</code> for the simulated comparison.</p>`;
+    }
+  } finally { sideBusy = false; }
 }
 function paintRows() {
   $("#dbMeta").textContent = `${db.total} listings${db.cat ? " in " + db.cat : ""}${db.q ? ` matching “${db.q}”` : ""}`;
@@ -487,12 +519,12 @@ function paintRows() {
   $("#dbMore").innerHTML = db.rows.length < db.total ? `<button type="button">Show more (${db.total - db.rows.length} left)</button>` : "";
   const b = $("#dbMore button"); if (b) b.onclick = async () => { await loadDb(true); paintRows(); };
 }
-document.querySelectorAll(".hoodHead [data-tab]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.tab !== "db") return; $("#hoodBody").innerHTML = ""; renderHood(); }));
 
 // ---------------- boot ----------------
 route();
 search(1);
-setSplit(Number(store.get("split")) || 100, false);
+const peelParam = new URLSearchParams(location.search).get("peel"); // ?peel=50 opens with 50% of the hood revealed
+setSplit(peelParam != null ? 100 - Number(peelParam) : Number(store.get("split")) || 100, false);
 addEventListener("resize", () => setSplit(split, false));
 </script>
 </body>

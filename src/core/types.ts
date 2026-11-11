@@ -101,6 +101,8 @@ export interface Listing {
   category: string; // "kommode" | "lampe" | "couchtisch" | "beistelltisch" | "teppich"
   images: string[]; // absolute URLs or paths served by the web server (/images/...)
   transcription: Transcription | null;
+  /** Set by scripts/transcribe.ts when the photo shows no item for sale (service ads etc.); never shown to the agent. */
+  not_a_product?: boolean;
 }
 
 export type Signal = "love" | "like" | "dislike" | "skip";

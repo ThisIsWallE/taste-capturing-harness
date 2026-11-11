@@ -47,12 +47,23 @@ export const withinBudget = (id: string, set: string) => { const p = getListing(
 export const GT_TASK = BENCH_SETS[0].task;
 
 type Bucket = "love" | "like";
+export type SkipMode = "off" | "careful" | "fast";
+const SKIP: Record<Exclude<SkipMode, "off">, { minRatedShare: number; minRated: number; minDislikes: number; margin: (n: number) => number; floorQuantile: number; maxShare: number }> = {
+  // careful: rate at least 40% of the set first, skip only clearly worse than the least-liked favourite, never more than a quarter of the set
+  careful: { minRatedShare: 0.4, minRated: 20, minDislikes: 5, margin: (n) => Math.max(0.35, 0.9 - 0.01 * n), floorQuantile: 0, maxShare: 0.25 },
+  // fast: the original behaviour (starts after 12 ratings, no cap)
+  fast: { minRatedShare: 0, minRated: 12, minDislikes: 3, margin: (n) => Math.max(0.15, 0.6 - 0.012 * n), floorQuantile: 0.1, maxShare: 1 },
+};
 interface Insertion { id: string; lo: number; hi: number }
 export interface GroundTruth {
   set: string;
   task: string;
   swipes: Record<string, Exclude<Signal, "skip">>;
   auto_skipped: string[];
+  /** How eagerly listings get skipped: off (rate everything), careful (default) or fast. */
+  skip_mode?: SkipMode;
+  /** Listings the user brought back from auto-skip; never skipped again. */
+  keep?: string[];
   order: Record<Bucket, string[]>; // sorted, best first
   inserting: Record<Bucket, Insertion | null>;
   comparisons: number;
@@ -78,22 +89,53 @@ function model(g: GroundTruth) {
 }
 
 /**
- * Auto-skip: after at least 12 swipes with 3+ dislikes, skip listings that score clearly below every liked one.
- * The margin shrinks as evidence grows, so the more you swipe, the more gets skipped.
+ * Auto-skip: once there is enough evidence, skip listings that score clearly below every liked one.
+ * The margin shrinks as evidence grows, so the more you rate, the more can be skipped. "careful" (default) starts
+ * late and caps the skipped share; "off" never skips. Skipped listings stay reviewable.
  */
 function autoSkip(g: GroundTruth) {
+  const mode = g.skip_mode ?? "careful";
+  if (mode === "off") return;
+  const cfg = SKIP[mode];
+  const total = pool(g).length;
   const n = Object.keys(g.swipes).length;
   const liked = Object.entries(g.swipes).filter(([, s]) => s !== "dislike").map(([id]) => id);
-  const disliked = n - liked.length;
-  if (n < 12 || disliked < 3 || !liked.length) return;
+  if (n < Math.max(cfg.minRated, Math.ceil(total * cfg.minRatedShare)) || n - liked.length < cfg.minDislikes || !liked.length) return;
   const m = model(g);
   const likedScores = liked.map((id) => m.score(getListing(id)!)).sort((a, b) => a - b);
-  const floor = likedScores[Math.floor(likedScores.length * 0.1)]; // ignore the single weirdest like
-  const margin = Math.max(0.15, 0.6 - 0.012 * n);
-  for (const l of pool(g)) {
-    if (g.swipes[l.id] || g.auto_skipped.includes(l.id)) continue;
-    if (m.score(l) < floor - margin) g.auto_skipped.push(l.id);
-  }
+  const floor = likedScores[Math.floor(likedScores.length * cfg.floorQuantile)];
+  const margin = cfg.margin(n);
+  const room = Math.floor(total * cfg.maxShare) - g.auto_skipped.length;
+  if (room <= 0) return;
+  const candidates = pool(g)
+    .filter((l) => !g.swipes[l.id] && !g.auto_skipped.includes(l.id) && !(g.keep ?? []).includes(l.id))
+    .map((l) => ({ id: l.id, score: m.score(l) }))
+    .filter((x) => x.score < floor - margin)
+    .sort((a, b) => a.score - b.score) // the clearest rejects first
+    .slice(0, room);
+  g.auto_skipped.push(...candidates.map((x) => x.id));
+}
+
+/** Change how eagerly listings get skipped. "off" also puts every skipped listing back into the queue. */
+export function setSkipMode(set: string, mode: SkipMode) {
+  const g = loadGT(set);
+  g.skip_mode = mode;
+  if (mode === "off") g.auto_skipped = [];
+  save(g);
+}
+
+/**
+ * "Rate more": bring back the n skipped listings the model is least sure about (highest score, i.e. closest to
+ * the favourites), so each batch is the most informative one. They are never auto-skipped again.
+ */
+export function rateMore(set: string, n = 10) {
+  const g = loadGT(set);
+  const m = model(g);
+  const back = g.auto_skipped.map((id) => ({ id, score: m.score(getListing(id)!) })).sort((a, b) => b.score - a.score).slice(0, n).map((x) => x.id);
+  g.auto_skipped = g.auto_skipped.filter((id) => !back.includes(id));
+  g.keep = [...new Set([...(g.keep ?? []), ...back])];
+  save(g);
+  return { restored: back.length, still_skipped: g.auto_skipped.length };
 }
 
 /** Next card to swipe: the one the model is least sure about (most informative), ties broken by price. */
@@ -143,7 +185,7 @@ export function state(set = "kommode") {
     return a + Math.max(0, total - placed) * Math.max(1, Math.ceil(Math.log2(Math.max(2, placed + 1))));
   }, 0);
   return {
-    set: g.set, label: benchSet(g.set).label, task: g.task, budget: benchSet(g.set).budget, phase,
+    set: g.set, label: benchSet(g.set).label, task: g.task, budget: benchSet(g.set).budget, skip_mode: g.skip_mode ?? "careful", phase,
     progress: { total: p.length, swiped, liked, auto_skipped: g.auto_skipped.length, remaining: p.length - swiped - g.auto_skipped.length, comparisons: g.comparisons, comparisons_left_est: left },
     card: card ? card.id : null,
     pair: pair ? { a: pair[0], b: pair[1], bucket: pair[2] } : null,
@@ -182,6 +224,7 @@ export function compare(set: string, winner: string, loser: string) {
 export function restore(set: string, id: string) {
   const g = loadGT(set);
   g.auto_skipped = g.auto_skipped.filter((x) => x !== id);
+  g.keep = [...new Set([...(g.keep ?? []), id])];
   save(g);
 }
 

@@ -19,6 +19,7 @@ import { COLOR_FAMILIES, CONDITIONS, ERAS, FINISHES, HANDLES, LEGS, MATERIALS, S
 import { listMessages, sellerFor, sendMessage } from "../core/contact.ts";
 import * as gt from "../benchmark/groundtruth.ts";
 import * as bench from "../benchmark/lab.ts";
+import { LIVE_DIR, readLive } from "../benchmark/live.ts";
 import { loadProfile, renderMarkdown } from "../taste/profile.ts";
 import { listSessions } from "../taste/session.ts";
 import { createMcpServer, boardHtml } from "../mcp/server.ts";
@@ -136,7 +137,20 @@ export function createApp() {
   app.post("/api/gt/compare", wrap((req) => gt.compare(setOf(req), String(req.body.winner), String(req.body.loser))));
   app.post("/api/gt/restore", wrap((req) => gt.restore(setOf(req), String(req.body.listing_id))));
   app.post("/api/gt/reset", wrap((req) => gt.reset(setOf(req))));
+  app.post("/api/gt/rate-more", wrap((req) => gt.rateMore(setOf(req), Number(req.body?.n ?? 10))));
+  app.post("/api/gt/skip-mode", wrap((req) => {
+    const mode = String(req.body?.mode);
+    if (!["off", "careful", "fast"].includes(mode)) throw new Error("mode must be off, careful or fast");
+    gt.setSkipMode(setOf(req), mode as gt.SkipMode);
+  }));
   app.get("/api/benchmark/results", wrap(() => bench.latestResults()));
+  app.get("/api/benchmark/live", (_req, res) => res.set("cache-control", "no-store").json(readLive()));
+  app.get("/api/benchmark/live/shot/:name", (req, res) => {
+    const name = String(req.params.name);
+    if (!/^[a-z0-9-]+\.jpg$/i.test(name)) return res.status(400).end();
+    const file = path.join(LIVE_DIR, name);
+    fs.existsSync(file) ? res.set("cache-control", "no-store").sendFile(file) : res.status(404).end();
+  });
 
   // ---- MCP over Streamable HTTP (stateless: a fresh server per request) ----
   app.post("/mcp", async (req, res) => {

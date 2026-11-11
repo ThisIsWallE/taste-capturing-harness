@@ -114,6 +114,8 @@ Each approach runs one conversation in two calls:
 2. **Feedback:** a simulated user reacts to 5 of the 6 options (random which 5), straight from the ground truth: ❤ for the top third of the user's order, 👍 for other liked listings, 👎 for the rest. For MCP the reactions go into the taste engine, as if swiped on the board, and the agent gets `get_recommendations`. For computer use and WebMCP they arrive as a chat message.
 3. **Call 2 → "with taste":** the agent continues and answers with a new top 3. Time, cost and tokens are both calls summed.
 
+While a benchmark runs, drag the "Under the hood" grip on `/benchmark` to watch it live: every set × approach with its status (call 1, feedback, call 2), a live picture of the browser for computer use and WebMCP, the latest tool calls, steps, time and cost so far, and an event log. The harness writes this to `data/benchmark/live.json` (`--no-live` turns it off); taking the browser pictures is excluded from the measured time.
+
 The ground truth (`/benchmark` → 1) is your own rating of every listing in a set: listings the model is confident you'd reject get auto-skipped (reviewable), and then you sort your favourites by picking the better of two. Results (`/benchmark` → 2) score every top 3 with nDCG@3 against your order, next to time and cost, with KPIs against computer use, per set and averaged over all sets (each set weighs the same). The benchmark runs every set that has a ground truth.
 
 ## Real data

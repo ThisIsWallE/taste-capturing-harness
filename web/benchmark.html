@@ -37,6 +37,10 @@
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; min-width: 96px; }
   .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
   .stat span { color: var(--muted); font-size: 12px; }
+  .skipCtl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -8px 0 16px; font-size: 13px; color: var(--muted); }
+  .skipCtl .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+  .skipCtl .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 7px; font: inherit; color: var(--muted); cursor: pointer; }
+  .skipCtl .seg button.on { background: var(--ink); color: #fff; }
   .bar { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
   .bar i { display: block; height: 100%; background: var(--g2); transition: width .3s; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--g); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
@@ -122,9 +126,60 @@
   pre { background: var(--ink); color: #e9efe4; border-radius: 10px; padding: 10px 12px; overflow-x: auto; font: 12.5px/1.5 ui-monospace, Menlo, monospace; }
   .warn { background: #fff3cd; color: #6b5300; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 50; }
+
+  /* ---------- peel: the page is clipped from the right; the live board is a stationary layer below ---------- */
+  :root { --split: 100%; --dbw: max(520px, 58vw); --hood: #14171a; --hood2: #1d2226; --hoodLine: #2b3236; --hoodInk: #d7e0e6; --hoodMuted: #8b99a3; }
+  html, body { height: 100%; }
+  body { overflow: hidden; background: var(--hood); }
+  .stage { position: fixed; inset: 0; }
+  .site { position: absolute; inset: 0; overflow: auto; background: var(--bg); z-index: 2; clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  .hood { position: absolute; inset: 0; z-index: 1; background: var(--hood); color: var(--hoodInk); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--dbw)); }
+  @media (max-width: 760px) { :root { --dbw: 100vw; } .hood .hcol.side { display: none; } }
+  .hcol { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .hcol.side { border-right: 1px solid var(--hoodLine); }
+  .hoodHead { padding: 12px 14px; display: flex; gap: 8px; align-items: baseline; border-bottom: 1px solid var(--hoodLine); flex-wrap: wrap; }
+  .hoodHead b { color: #fff; } .hoodHead span { color: var(--hoodMuted); font-size: 12.5px; }
+  .hoodBody { flex: 1; overflow: auto; padding: 12px 14px; font-size: 12.5px; }
+  .curl { position: absolute; top: 0; bottom: 0; left: var(--split); width: 56px; z-index: 3; pointer-events: none; transform: translateX(-100%);
+          background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.10) 30%, rgba(0,0,0,.02) 52%, #fbfaf6 68%, #e3e1d9 84%, #b9b7ae 100%); }
+  .curl::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 80px; background: linear-gradient(90deg, rgba(0,0,0,.7), rgba(0,0,0,.25) 35%, rgba(0,0,0,0)); }
+  body:not(.open) .curl { display: none; }
+  .divider { position: absolute; top: 0; bottom: 0; left: max(16px, var(--split)); width: 0; z-index: 20; }
+  .divider .bar { position: absolute; top: 0; bottom: 0; left: -16px; width: 20px; cursor: col-resize; }
+  .divider .grip { position: absolute; top: 50%; transform: translate(-100%, -50%); left: 0; cursor: col-resize; background: var(--hood); color: var(--hoodInk); border: 0; border-radius: 10px 0 0 10px;
+                   padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; font: 600 12px/1 ui-sans-serif, -apple-system, sans-serif; box-shadow: -4px 0 18px rgba(0,0,0,.18); touch-action: none; }
+  .divider .grip .dots { width: 4px; height: 22px; background-image: radial-gradient(currentColor 1.2px, transparent 1.3px); background-size: 4px 5px; opacity: .7; }
+  .divider .grip .lbl { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  .divider .grip .pulse { width: 8px; height: 8px; border-radius: 50%; background: #5bd36b; box-shadow: 0 0 0 0 rgba(91,211,107,.7); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(91,211,107,0); } 100% { box-shadow: 0 0 0 0 rgba(91,211,107,0); } }
+  body.open .divider .grip { transform: translate(-50%, -50%); border-radius: 10px; padding: 12px 6px; background: #fff; color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+  body.open .divider .grip .lbl { display: none; }
+  body.dragging .site, body.dragging .hood { user-select: none; }
+  /* live board */
+  .lv-sum { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .lv-sum div { background: var(--hood2); border-radius: 8px; padding: 6px 10px; } .lv-sum b { display: block; color: #fff; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .lv-bar { height: 4px; background: var(--hoodLine); border-radius: 999px; overflow: hidden; margin-bottom: 14px; } .lv-bar i { display: block; height: 100%; background: #86b817; transition: width .4s; }
+  .lv-set { margin-bottom: 14px; } .lv-set h4 { margin: 0 0 6px; color: #fff; font-size: 13px; font-weight: 700; } .lv-set h4 span { color: var(--hoodMuted); font-weight: 500; }
+  .lv-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .lv-cell { background: var(--hood2); border: 1px solid var(--hoodLine); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .lv-cell.run { border-color: #86b817; box-shadow: 0 0 0 1px #86b81755; }
+  .lv-cell.err { border-color: #ef4444; }
+  .lv-cell .hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; font-weight: 700; color: #fff; font-size: 12px; }
+  .chip { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; background: #2f373c; color: var(--hoodMuted); white-space: nowrap; }
+  .chip.run { background: #86b817; color: #10140c; } .chip.fb { background: #f59e0b; color: #1d1405; } .chip.done { background: #234b2a; color: #9be3a8; } .chip.err { background: #5c1b1b; color: #ffb4b4; }
+  .lv-shot { aspect-ratio: 16/10; background: #0e1012; display: grid; place-items: center; color: var(--hoodMuted); font-size: 11px; overflow: hidden; }
+  .lv-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+  .lv-tools { padding: 6px 8px; font: 11px/1.45 ui-monospace, Menlo, monospace; color: #b8c4cc; min-height: 64px; }
+  .lv-tools div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lv-tools .e { color: #ff9b9b; } .lv-tools b { color: #e6f0c9; font-weight: 600; }
+  .lv-meta { padding: 6px 8px; border-top: 1px solid var(--hoodLine); font-size: 11.5px; color: var(--hoodMuted); font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .lv-meta b { color: #fff; }
+  .lv-log div { padding: 4px 0; border-bottom: 1px solid var(--hoodLine); } .lv-log time { color: var(--hoodMuted); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .lv-empty { color: var(--hoodMuted); max-width: 52ch; } .lv-empty code { background: var(--hood2); padding: 1px 5px; border-radius: 4px; color: var(--hoodInk); }
 </style>
 </head>
 <body>
+<div class="stage">
+<div class="site" id="site">
 <div class="top"><div class="in">
   <a class="logo" href="/">Klein<span>Kram</span></a><span class="badge">Benchmark</span>
   <nav class="tabs" id="tabs">
@@ -136,11 +191,12 @@
 <main>
   <section id="gt">
     <h1>Your ground truth</h1>
-    <p class="lead">Pick a set, then rate every listing for its task, the way you really would. Rate the look and ignore the price: each task names a budget, and scoring only counts your favourites within it. Once the model has seen enough, listings it is confident you'd reject are skipped (you can review them). Then you sort your favourites by picking the better one of two. The result is your personal order, which every agent's top 3 is scored against.</p>
+    <p class="lead">Pick a set, then rate every listing for its task, the way you really would. Rate the look and ignore the price: each task names a budget, and scoring only counts your favourites within it. Auto-skip (careful by default, or off) skips listings the model is confident you'd reject, once it has seen enough; you can always rate them anyway. Then you sort your favourites by picking the better one of two. The result is your personal order, which every agent's top 3 is scored against.</p>
     <div class="sets" id="gtSets"></div>
     <div class="task"><small>Benchmark task · scored within the budget it names</small><span id="taskText"></span></div>
     <div class="stats" id="stats"></div>
     <div class="bar"><i id="barFill" style="width:0"></i></div>
+    <div class="skipCtl" id="skipCtl"></div>
     <div id="gtBody"></div>
   </section>
 
@@ -157,6 +213,24 @@ npm run bench:web -- --trials 3 --modes mcp,webmcp,cu   # average over 3 runs</p
     </div>
   </section>
 </main>
+</div>
+
+<aside class="hood" id="hood" aria-label="Under the hood: live benchmark">
+  <section class="hcol side">
+    <div class="hoodHead"><b>Event log</b><span>newest first</span></div>
+    <div class="hoodBody lv-log" id="lvLog"></div>
+  </section>
+  <section class="hcol">
+    <div class="hoodHead"><b>Live benchmark</b><span id="lvTitle"></span></div>
+    <div class="hoodBody" id="lvBody"></div>
+  </section>
+</aside>
+<div class="curl" aria-hidden="true"></div>
+<div class="divider" id="divider">
+  <div class="bar" id="dividerBar"></div>
+  <button class="grip" id="grip" type="button" aria-label="Drag to look under the hood: live benchmark" role="separator" aria-orientation="vertical"><span class="pulse" id="livePulse" hidden></span><span class="dots"></span><span class="lbl">Under the hood</span></button>
+</div>
+</div>
 
 <script>
 const $ = (s) => document.querySelector(s);
@@ -199,6 +273,14 @@ async function renderGT() {
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
   const done = S.phase === "done" ? 1 : S.phase === "compare" ? 0.7 + 0.3 * (p.comparisons / Math.max(1, p.comparisons + p.comparisons_left_est)) : 0.7 * ((p.swiped + p.auto_skipped) / Math.max(1, p.total));
   $("#barFill").style.width = Math.round(done * 100) + "%";
+  const SKIP_HELP = { off: "you rate every listing", careful: "skips clear rejects after you've rated 40% of the set, at most a quarter of it", fast: "starts skipping after 12 ratings, no limit" };
+  $("#skipCtl").innerHTML = `Auto-skip <span class="seg">${["off", "careful", "fast"].map((m) => `<button type="button" data-mode="${m}" class="${S.skip_mode === m ? "on" : ""}">${m}</button>`).join("")}</span>
+    <span>${SKIP_HELP[S.skip_mode]}</span>${p.auto_skipped ? `<button type="button" class="btn ghost small" id="rateMore">Rate ${Math.min(10, p.auto_skipped)} more</button><span>${p.auto_skipped} still skipped</span>` : ""}`;
+  $("#skipCtl").querySelectorAll(".seg button").forEach((b) => (b.onclick = async () => {
+    if (b.dataset.mode === "off" && p.auto_skipped && !confirm(`Turn auto-skip off and put the ${p.auto_skipped} skipped listings back into your queue?`)) return;
+    await api("/api/gt/skip-mode", { set: gtSet, mode: b.dataset.mode }); renderGT();
+  }));
+  if ($("#rateMore")) $("#rateMore").onclick = async () => { const r = await api("/api/gt/rate-more", { set: gtSet, n: 10 }); toast(`${r.restored} more to rate: the skipped ones closest to your favourites`); renderGT(); };
   const body = $("#gtBody");
   if (S.phase === "swipe") {
     const c = await card(S.card);
@@ -306,7 +388,7 @@ async function renderResults() {
       ${effTile("Cost", "usd", "cheaper", (v) => `$${v.toFixed(3)}`)}
       ${effTile("Tokens", "tokens", "fewer", (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${Math.round(v / 1000)}k`))}
       ${qTile}</div>
-      <p class="meta" style="margin:-4px 0 14px">The dark panel compares one pair: the best setup against today's status quo. The tiles compare like for like: each approach against computer use in the <i>same</i> setting (computer use = 1×). "With taste" always includes call 1, so it costs more time and tokens than "without". With several trials, every number is the average per task. Tokens include cached input, which is billed at a tenth of the price, so tokens fall faster than cost.</p>`;
+      <p class="meta" style="margin:-4px 0 14px">The dark panel compares one pair: the best setup against today's status quo. The tiles compare like for like: each approach against computer use in the <i>same</i> setting (computer use = 1×). "With taste" always includes call 1, so it costs more time and tokens than "without". With several trials, every number is the average per task. Tokens include cached input, which costs a small fraction of the input price (5–10% depending on the model), so token counts and cost differ.</p>`;
   })();
   const cell = (mode, taste) => {
     const runs = r.runs.filter((x) => x.mode === mode && x.taste === taste);
@@ -338,9 +420,78 @@ async function renderResults() {
     <p class="meta">Badges show each pick's place in your order within the task's budget (#1 = your favourite); ✗ = a listing you didn't like or didn't rate; €✗ = over budget. Time and cost are per task (Claude API list prices); "with taste" includes both calls. The simulated feedback is listed under each "with taste" result.</p></div>`;
 }
 
+// ---------------- under the hood: drag to reveal the live benchmark ----------------
+const OPEN_DEFAULT = () => Math.max(0, 100 - (Math.max(520, innerWidth * 0.58) / innerWidth) * 100);
+let split = 100;
+function setSplit(pct, persist = true) {
+  split = pct > 97 ? 100 : Math.max(0, Math.min(100, pct));
+  document.documentElement.style.setProperty("--split", split + "%");
+  document.body.classList.toggle("open", split < 100);
+  if (persist) store.set("benchSplit", String(split));
+  if (split < 100) pollLive();
+}
+let drag = null;
+const startDrag = (e) => { drag = { x: e.clientX, moved: false }; document.body.classList.add("dragging"); e.currentTarget.setPointerCapture?.(e.pointerId); };
+const moveDrag = (e) => { if (!drag) return; if (Math.abs(e.clientX - drag.x) > 3) drag.moved = true; if (drag.moved) setSplit((e.clientX / innerWidth) * 100, false); };
+const endDrag = () => { if (!drag) return; const click = !drag.moved; drag = null; document.body.classList.remove("dragging"); if (click) setSplit(split < 100 ? 100 : OPEN_DEFAULT()); else setSplit(split); };
+for (const el of [$("#grip"), $("#dividerBar")]) { el.addEventListener("pointerdown", startDrag); el.addEventListener("pointermove", moveDrag); el.addEventListener("pointerup", endDrag); el.addEventListener("pointercancel", endDrag); }
+$("#grip").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") { setSplit((split === 100 ? 97 : split) - 5); e.preventDefault(); }
+  if (e.key === "ArrowRight") { setSplit(split + 5); e.preventDefault(); }
+  if (e.key === "Enter" || e.key === " ") { setSplit(split < 100 ? 100 : OPEN_DEFAULT()); e.preventDefault(); }
+});
+
+const MODE_SHORT = { cu: "Computer use", webmcp: "WebMCP", mcp: "DB + MCP" };
+const fmtDur = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s` : `${Math.round(s)} s`);
+const ago = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+let liveTimer = null, lastRun = null;
+async function pollLive() {
+  clearTimeout(liveTimer);
+  let L;
+  try { L = await api("/api/benchmark/live"); } catch { L = { run_id: null, cells: [], log: [] }; }
+  const running = L.run_id && !L.finished_at;
+  $("#livePulse").hidden = !running;
+  if (split < 100) renderLive(L);
+  // keep polling while the hood is open; check now and then for a new run so the grip can pulse
+  liveTimer = setTimeout(pollLive, split < 100 ? (running ? 1500 : 5000) : 10000);
+}
+function renderLive(L) {
+  if (!L.run_id) {
+    $("#lvTitle").textContent = "";
+    $("#lvBody").innerHTML = `<p class="lv-empty">No benchmark has run with the live view yet. Start one in a terminal and watch it here:<br><br><code>ANTHROPIC_API_KEY=… npm run bench:web</code></p>`;
+    $("#lvLog").innerHTML = "";
+    return;
+  }
+  const running = !L.finished_at;
+  const done = L.cells.filter((c) => c.status === "done").length, total = L.cells.length;
+  const elapsed = ((L.finished_at ? Date.parse(L.finished_at) : Date.now()) - Date.parse(L.started_at)) / 1000;
+  const cost = L.cells.reduce((a, c) => a + (c.usd || 0), 0);
+  $("#lvTitle").textContent = `${L.model} · ${running ? "running" : "finished"} · started ${ago(L.started_at)}${L.trials > 1 ? ` · ${L.trials} trials` : ""} · seed ${L.seed}`;
+  const chip = (c) => ({ queued: `<span class="chip">queued</span>`, "call 1": `<span class="chip run">call 1</span>`, feedback: `<span class="chip fb">feedback</span>`, "call 2": `<span class="chip run">call 2 · taste</span>`, done: `<span class="chip done">done</span>`, error: `<span class="chip err">error</span>` })[c.status];
+  const shot = (c) => c.mode === "mcp" ? "" : `<div class="lv-shot">${c.shot ? `<img src="/api/benchmark/live/shot/${encodeURIComponent(c.key.replace(/[^a-z0-9-]/gi, "-"))}.jpg?v=${c.shot}" alt="Browser of ${esc(c.label)} · ${MODE_SHORT[c.mode]}">` : c.status === "queued" ? "waiting" : "starting browser…"}</div>`;
+  const icons = { love: "❤", like: "👍", dislike: "👎" };
+  const cellHtml = (c) => `<div class="lv-cell ${c.status === "call 1" || c.status === "call 2" ? "run" : c.status === "error" ? "err" : ""}">
+    <div class="hd"><span>${MODE_SHORT[c.mode]}</span>${chip(c)}</div>
+    ${shot(c)}
+    <div class="lv-tools">${c.recent.slice(-(c.mode === "mcp" ? 6 : 3)).reverse().map((r) => `<div class="${r.error ? "e" : ""}"><b>${esc(r.name)}</b> ${esc(r.detail)}</div>`).join("") || (c.status === "queued" ? "" : "…")}</div>
+    <div class="lv-meta"><span><b>${c.steps}</b> steps</span><span><b>${c.tool_calls}</b> tools</span><span><b>${fmtDur(c.seconds)}</b></span><span><b>$${(c.usd || 0).toFixed(3)}</b></span>
+      ${c.ndcg1 != null || c.ndcg2 != null ? `<span>nDCG <b>${c.ndcg1 != null ? c.ndcg1.toFixed(2) : "–"}</b>${c.status === "done" ? ` → <b>${c.ndcg2 != null ? c.ndcg2.toFixed(2) : "–"}</b>` : ""}</span>` : ""}
+      ${c.reactions ? `<span title="${esc(c.reactions.map((r) => r.title).join(" · "))}">${c.reactions.map((r) => icons[r.signal]).join("")}</span>` : ""}
+      ${c.error ? `<span style="color:#ff9b9b">${esc(c.error)}</span>` : ""}</div></div>`;
+  const trials = [...new Set(L.cells.map((c) => c.trial))];
+  $("#lvBody").innerHTML = `<div class="lv-sum"><div><b>${done}/${total}</b>runs done</div><div><b>${fmtDur(elapsed)}</b>elapsed</div><div><b>$${cost.toFixed(3)}</b>spent so far</div>${running ? "" : `<div><b>✓</b>see Results</div>`}</div>
+    <div class="lv-bar"><i style="width:${total ? Math.round((done / total) * 100) : 0}%"></i></div>
+    ${trials.map((t) => (L.sets || []).map((st) => { const cs = L.cells.filter((c) => c.set === st.key && c.trial === t); return cs.length ? `<div class="lv-set"><h4>${esc(st.label)}${trials.length > 1 ? ` <span>· trial ${t}</span>` : ""}</h4><div class="lv-row">${cs.map(cellHtml).join("")}</div></div>` : ""; }).join("")).join("")}`;
+  $("#lvLog").innerHTML = L.log.slice().reverse().map((e) => `<div><time>${ago(e.t)}</time>${esc(e.text)}</div>`).join("");
+  if (!running && lastRun !== L.run_id + "done" && tab === "results") { lastRun = L.run_id + "done"; renderResults(); }
+}
+
 const fromHash = () => (["gt", "results"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "gt");
 addEventListener("hashchange", () => { if (fromHash() !== tab) show(fromHash()); });
 show(fromHash());
+setSplit(Number(store.get("benchSplit")) || 100, false);
+addEventListener("resize", () => setSplit(split, false));
+pollLive();
 </script>
 </body>
 </html>

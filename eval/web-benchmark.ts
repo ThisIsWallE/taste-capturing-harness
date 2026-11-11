@@ -39,6 +39,7 @@ import { createApp } from "../src/web/server.ts";
 import { allListings, getListing } from "../src/core/db.ts";
 import { BENCH_SETS, benchSet, loadGT, ranking, scorePicks, withinBudget, type BenchSet } from "../src/benchmark/groundtruth.ts";
 import { ROOT } from "../src/core/store.ts";
+import { LIVE_DIR, LiveWriter, shotName, type LiveCell } from "../src/benchmark/live.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -50,8 +51,13 @@ const MAX_STEPS = Number(arg("--max-steps", "40"));
 const OPTIONS_SHOWN = 6, REACTIONS = 5;
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const VIEW = { width: 1280, height: 800 };
-// Estimated USD per 1M tokens (Claude Haiku 5.5, prompts <= 100K tokens). Cache writes 1.25x, cache reads 0.1x of input.
-const PRICE: Record<string, { in: number; out: number }> = { "claude-haiku-5-5": { in: 0.1, out: 0.5 }, "claude-sonnet-5-5": { in: 2, out: 10 }, "claude-opus-5-5": { in: 4, out: 20 } };
+// List prices in USD per 1M tokens (prompts <= 100K tokens for Haiku). Cache writes (5-minute) cost 1.25x input.
+// Cache reads: Sonnet 5.5 $0.10 and Opus 5.5 $0.20 (both 0.05x input); Haiku 5.5 estimated at 0.1x input.
+const PRICE: Record<string, { in: number; out: number; cacheRead: number }> = {
+  "claude-haiku-5-5": { in: 0.1, out: 0.5, cacheRead: 0.01 },
+  "claude-sonnet-5-5": { in: 2, out: 10, cacheRead: 0.1 },
+  "claude-opus-5-5": { in: 4, out: 20, cacheRead: 0.2 },
+};
 
 type Mode = "cu" | "webmcp" | "mcp";
 const MODE_LABEL: Record<Mode, string> = { cu: "Computer use (screenshots)", webmcp: "Browser + WebMCP tools", mcp: "Agent-native DB + MCP" };
@@ -113,12 +119,36 @@ interface Run extends Metrics {
 
 type Executor = (block: Anthropic.ToolUseBlock) => Promise<Anthropic.ToolResultBlockParam>;
 
+interface LiveHook { cell: LiveCell; page: Page | null; base: { seconds: number; usd: number; tokens: number; steps: number; tool_calls: number } }
+const p$ = () => PRICE[MODEL] ?? PRICE["claude-haiku-5-5"];
+const costOf = (t: Metrics["tokens"]) => { const p = p$(); return (t.input * p.in + t.cache_write * p.in * 1.25 + t.cache_read * p.cacheRead + t.output * p.out) / 1e6; };
+
 /** Runs the agent until it stops calling tools. Appends to `messages`, so a later call continues the same conversation. */
-async function agentLoop(mode: Mode, messages: Anthropic.MessageParam[], tools: unknown[], execute: Executor): Promise<Metrics> {
+async function agentLoop(mode: Mode, messages: Anthropic.MessageParam[], tools: unknown[], execute: Executor, hook?: LiveHook): Promise<Metrics> {
   const tokens = { input: 0, output: 0, cache_write: 0, cache_read: 0 };
   const trace: string[] = [];
   let api = 0, toolCalls = 0, screenshots = 0, answer = "", stopped = "max_steps";
   const t0 = performance.now();
+  let overhead = 0; // time spent on live-view snapshots, not part of the agent's time
+  const report = () => {
+    if (!hook || !live) return;
+    const c = hook.cell;
+    c.steps = hook.base.steps + api; c.tool_calls = hook.base.tool_calls + toolCalls;
+    c.seconds = +(hook.base.seconds + (performance.now() - t0 - overhead) / 1000).toFixed(1);
+    c.usd = +(hook.base.usd + costOf(tokens)).toFixed(5);
+    c.tokens = hook.base.tokens + tokens.input + tokens.cache_write + tokens.cache_read + tokens.output;
+    live.flush();
+  };
+  const snapshot = async () => {
+    if (!hook?.page || !live) return;
+    const s0 = performance.now();
+    try {
+      await hook.page.screenshot({ path: path.join(LIVE_DIR, shotName(hook.cell.key)) as `${string}.jpeg`, type: "jpeg", quality: 55 });
+      hook.cell.shot = (hook.cell.shot ?? 0) + 1;
+    } catch {}
+    overhead += performance.now() - s0;
+  };
+  await snapshot();
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await client.messages.create({
       model: MODEL,
@@ -134,6 +164,7 @@ async function agentLoop(mode: Mode, messages: Anthropic.MessageParam[], tools: 
     tokens.cache_write += res.usage.cache_creation_input_tokens ?? 0;
     tokens.cache_read += res.usage.cache_read_input_tokens ?? 0;
     messages.push({ role: "assistant", content: res.content });
+    report();
     const text = res.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join(" ").trim();
     if (text) answer = text;
     if (res.stop_reason === "refusal") { stopped = "refusal"; break; }
@@ -146,18 +177,23 @@ async function agentLoop(mode: Mode, messages: Anthropic.MessageParam[], tools: 
       if (u.name === "screenshot") screenshots++;
       trace.push(`${u.name}${Object.keys(u.input as object).length ? " " + JSON.stringify(u.input).slice(0, 120) : ""}`);
       if (failed) { results.push(withToolset(u, { type: "tool_result", tool_use_id: u.id, is_error: true, content: "Not executed: an earlier computer action in this turn failed." })); continue; }
+      const detail = Object.keys(u.input as object).length ? JSON.stringify(u.input).slice(0, 140) : "";
       try {
         results.push(await execute(u));
+        hook?.cell.recent.push({ t: new Date().toISOString(), name: u.name, detail });
       } catch (e: any) {
         failed = mode === "cu";
         results.push(withToolset(u, { type: "tool_result", tool_use_id: u.id, is_error: true, content: String(e?.message ?? e).slice(0, 500) }));
+        hook?.cell.recent.push({ t: new Date().toISOString(), name: u.name, detail: String(e?.message ?? e).slice(0, 140), error: true });
       }
+      if (hook && hook.cell.recent.length > 12) hook.cell.recent.shift();
     }
     messages.push({ role: "user", content: results });
+    await snapshot();
+    report();
   }
-  const p = PRICE[MODEL] ?? PRICE["claude-haiku-5-5"];
-  const usd = (tokens.input * p.in + tokens.cache_write * p.in * 1.25 + tokens.cache_read * p.in * 0.1 + tokens.output * p.out) / 1e6;
-  return { answer: answer.slice(0, 1500), seconds: +((performance.now() - t0) / 1000).toFixed(1), api_calls: api, tool_calls: toolCalls, screenshots, tokens, usd: +usd.toFixed(5), stopped, trace };
+  const usd = costOf(tokens);
+  return { answer: answer.slice(0, 1500), seconds: +((performance.now() - t0 - overhead) / 1000).toFixed(1), api_calls: api, tool_calls: toolCalls, screenshots, tokens, usd: +usd.toFixed(5), stopped, trace };
 }
 
 const totalTokens = (m: Metrics) => m.tokens.input + m.tokens.cache_write + m.tokens.cache_read + m.tokens.output;
@@ -308,12 +344,19 @@ console.error(`benchmark site: ${ORIGIN} · model ${MODEL} · sets ${SETS.map((b
 
 let browser: Browser | null = null;
 const runs: Run[] = [];
+const cellKey = (set: string, mode: Mode, trial: number) => `${set}-${mode}-${trial}`;
+const live: LiveWriter | null = args.includes("--no-live") ? null : new LiveWriter({
+  model: MODEL, started_at: new Date().toISOString(), seed: SEED, trials: TRIALS, sets: SETS.map((b) => ({ key: b.key, label: b.label })), modes: MODES,
+  cells: Array.from({ length: TRIALS }, (_, i) => SETS.flatMap((b) => MODES.map((m): LiveCell => ({ key: cellKey(b.key, m, i + 1), set: b.key, label: b.label, mode: m, trial: i + 1, status: "queued", steps: 0, tool_calls: 0, seconds: 0, usd: 0, tokens: 0, recent: [] })))).flat(),
+});
+const ICONS: Record<string, string> = { love: "❤", like: "👍", dislike: "👎" };
 const log = (r: Run) => console.error(`[${r.set} · ${r.mode} ${r.taste ? "with taste" : "no taste  "} #${r.trial}] picks=${r.picks.join(",") || "–"} nDCG@3=${scorePicks(r.picks, r.set).ndcg3 ?? "n/a"} ${r.seconds}s ${r.api_calls} calls ${r.tool_calls} tools $${r.usd} (${r.stopped})`);
 try {
   for (let trial = 1; trial <= TRIALS; trial++) {
    for (const b of SETS) {
     for (const mode of MODES) {
       const messages: Anthropic.MessageParam[] = [{ role: "user", content: taskFor(b) }];
+      const cell = live?.cell(cellKey(b.key, mode, trial));
       let page: Page | null = null;
       let mcp: Awaited<ReturnType<typeof mcpClient>> | null = null;
       try {
@@ -332,12 +375,15 @@ try {
         }
 
         // call 1: the task → "without taste"
-        const m1 = await agentLoop(mode, messages, tools1, exec);
+        if (cell) { cell.status = "call 1"; cell.started_at = new Date().toISOString(); live!.event(`${b.label} · ${MODE_LABEL[mode]}: call 1 started`); }
+        const zero = { seconds: 0, usd: 0, tokens: 0, steps: 0, tool_calls: 0 };
+        const m1 = await agentLoop(mode, messages, tools1, exec, cell ? { cell, page, base: zero } : undefined);
         const top1 = parseIds(m1.answer, "TOP3", 3);
         let options = parseIds(m1.answer, "OPTIONS", OPTIONS_SHOWN);
         if (options.length < REACTIONS) options = [...new Set([...options, ...top1])];
         const r1: Run = { ...m1, set: b.key, mode, taste: false, trial, model: MODEL, picks: top1, options };
         runs.push(r1); log(r1);
+        if (cell) { cell.status = "feedback"; cell.picks1 = top1; cell.ndcg1 = scorePicks(top1, b.key).ndcg3; live!.event(`${b.label} · ${MODE_LABEL[mode]}: call 1 done in ${m1.seconds} s, nDCG@3 ${cell.ndcg1 ?? "–"}`); }
 
         // the user reacts to 5 of the shown options
         const reactions = simulateReactions(options, b.key);
@@ -348,14 +394,20 @@ try {
           extra = `Ich habe die Vorschläge auf dem Swipe-Board bewertet; die Taste-Engine hat daraus gelernt (session_id "${sid}"). get_recommendations rankt die Angebote jetzt nach meinem Geschmack.\n`;
         }
         messages.push({ role: "user", content: feedbackMessage(reactions, extra) });
+        if (cell) { cell.reactions = reactions.map(({ listing_id, signal, title }) => ({ listing_id, signal, title })); live!.event(`${b.label} · ${MODE_LABEL[mode]}: feedback ${reactions.map((r) => ICONS[r.signal]).join(" ")}`); }
 
         // call 2: continue the same conversation → "with taste" (both calls summed)
-        const m2 = await agentLoop(mode, messages, tools2, exec);
+        if (cell) { cell.status = "call 2"; live!.flush(); }
+        const m2 = await agentLoop(mode, messages, tools2, exec, cell ? { cell, page, base: { seconds: m1.seconds, usd: m1.usd, tokens: totalTokens(m1), steps: m1.api_calls, tool_calls: m1.tool_calls } } : undefined);
         const r2: Run = {
           ...sum(m1, m2), set: b.key, mode, taste: true, trial, model: MODEL, picks: parseIds(m2.answer, "TOP3", 3), options, reactions,
           calls: [m1, m2].map((m, i) => ({ call: i + 1, seconds: m.seconds, usd: m.usd, tool_calls: m.tool_calls, tokens: totalTokens(m) })),
         };
         runs.push(r2); log(r2);
+        if (cell) { cell.status = "done"; cell.picks2 = r2.picks; cell.ndcg2 = scorePicks(r2.picks, b.key).ndcg3; cell.finished_at = new Date().toISOString(); cell.seconds = r2.seconds; cell.usd = r2.usd; live!.event(`${b.label} · ${MODE_LABEL[mode]}: done, nDCG@3 ${cell.ndcg1 ?? "–"} → ${cell.ndcg2 ?? "–"}, ${r2.seconds} s, $${r2.usd.toFixed(4)}`); }
+      } catch (e: any) {
+        if (cell) { cell.status = "error"; cell.error = String(e?.message ?? e).slice(0, 300); live!.event(`${b.label} · ${MODE_LABEL[mode]}: error: ${cell.error}`); }
+        throw e;
       } finally {
         await page?.close();
         await mcp?.c.close();
@@ -366,6 +418,7 @@ try {
 } finally {
   await browser?.close();
   server.close();
+  if (live) { live.state.finished_at = new Date().toISOString(); live.event("Benchmark finished"); }
 }
 
 // ---------------- report ----------------

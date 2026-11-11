@@ -15,7 +15,7 @@ import { z } from "zod/v4";
 import { DATA_DIR, readJson, writeJson } from "../src/core/store.ts";
 import { COLOR_FAMILIES, CONDITIONS, ERAS, FINISHES, HANDLES, LEGS, MATERIALS, SIZE_CLASSES, STYLES, VIBES, type Listing } from "../src/core/types.ts";
 
-const MODEL = process.env.TRANSCRIBE_MODEL ?? "claude-opus-5-5";
+const MODEL = process.env.TRANSCRIBE_MODEL ?? "claude-haiku-5-5";
 const args = process.argv.slice(2);
 const limit = args.includes("--limit") ? Number(args[args.indexOf("--limit") + 1]) : Infinity;
 const force = args.includes("--force");
@@ -32,7 +32,7 @@ const TranscriptionSchema = z.object({
   era: z.enum(ERAS),
   legs: z.enum(LEGS),
   handles: z.enum(HANDLES),
-  drawers: z.number().int().describe("Visible number of drawers"),
+  drawers: z.number().int().describe("Visible number of drawers (0 if none)"),
   width_cm_est: z.number().int().describe("Estimated width in cm (use the listing text if it states dimensions)"),
   height_cm_est: z.number().int(),
   size_class: z.enum(SIZE_CLASSES).describe("small < 70cm wide, large > 110cm"),
@@ -68,7 +68,7 @@ async function transcribe(l: Listing) {
           ...(await Promise.all(imgs.map(imageBlock))),
           {
             type: "text",
-            text: `This is a second-hand marketplace listing (category: ${l.category}).\nTitle: ${l.title}\nDescription: ${l.description.slice(0, 1500)}\n\nTranscribe what the photo shows into the schema. Judge style/color/material from the photo, not the title; use the text only for dimensions and condition hints. Pick the closest enum value even if imperfect.`,
+            text: `This is a second-hand marketplace listing (category: ${l.category}).\nTitle: ${l.title}\nDescription: ${l.description.slice(0, 1500)}\n\nTranscribe what the photo shows into the schema. Judge style/color/material from the photo, not the title; use the text only for dimensions and condition hints. Pick the closest enum value even if imperfect. For items without drawers or handles (lamps, rugs, tables) use drawers=0 and handles=none; for rugs use legs=none and give width/length as width_cm_est/height_cm_est; for lamps height_cm_est is the lamp height.`,
           },
         ],
       },

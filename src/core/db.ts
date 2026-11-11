@@ -46,6 +46,21 @@ const SYNONYMS: Record<string, string[]> = {
   drawers: ["schublade", "kommode"], kommoden: ["kommode"],
 };
 
+/** Query words that name a product category; a query that names one only searches that category. */
+const CATEGORY_WORDS: Record<string, string[]> = {
+  kommode: ["kommode"], sideboard: ["kommode"], dresser: ["kommode"], commode: ["kommode"],
+  lampe: ["lampe"], leuchte: ["lampe"], lamp: ["lampe"], stehlampe: ["lampe"], tischlampe: ["lampe"], haengelampe: ["lampe"],
+  couchtisch: ["couchtisch", "beistelltisch"], beistelltisch: ["beistelltisch", "couchtisch"], "coffee table": ["couchtisch", "beistelltisch"], "side table": ["beistelltisch", "couchtisch"],
+  teppich: ["teppich"], rug: ["teppich"], carpet: ["teppich"], laeufer: ["teppich"],
+};
+
+export function categoriesFor(q: string): Set<string> | null {
+  const n = norm(q);
+  const out = new Set<string>();
+  for (const [w, cats] of Object.entries(CATEGORY_WORDS)) if (new RegExp(`\\b${w}`).test(n)) cats.forEach((c) => out.add(c));
+  return out.size ? out : null;
+}
+
 export function tokenize(q: string): string[] {
   const n = norm(q).trim();
   const out = new Set<string>();
@@ -86,20 +101,24 @@ export function satisfies(l: Listing, c: Constraints = {}): boolean {
 }
 
 /** What the human website does. */
-export function humanSearch(q: string, page = 1, perPage = 25) {
+export function humanSearch(q: string, page = 1, perPage = 25, opts: { min?: number; max?: number } = {}) {
   const tokens = tokenize(q);
-  const hits = allListings()
-    .filter((l) => !tokens.length || tokens.some((t) => norm(l.title + " " + l.description).includes(t)))
+  const matching = allListings().filter((l) => !tokens.length || tokens.some((t) => norm(l.title + " " + l.description).includes(t)));
+  const facets: Record<string, number> = {};
+  for (const l of matching) facets[l.category] = (facets[l.category] ?? 0) + 1;
+  const hits = matching
+    .filter((l) => (opts.min == null || (l.price_eur ?? 0) >= opts.min) && (opts.max == null || (l.price_eur ?? Infinity) <= opts.max))
     .sort((a, b) => b.posted_at.localeCompare(a.posted_at));
-  return { total: hits.length, page, pages: Math.max(1, Math.ceil(hits.length / perPage)), items: hits.slice((page - 1) * perPage, page * perPage) };
+  return { total: hits.length, page, pages: Math.max(1, Math.ceil(hits.length / perPage)), facets, items: hits.slice((page - 1) * perPage, page * perPage) };
 }
 
 /** What the agent does: one call, structured filters, relevance-ranked, only real products (with a transcription). */
 export function query(q: string, opts: { constraints?: Constraints; attributes?: Record<string, string>; limit?: number } = {}) {
   const tokens = tokenize(q);
   const attrs = Object.entries(opts.attributes ?? {});
+  const cats = categoriesFor(q);
   const hits = allListings()
-    .filter((l) => l.transcription)
+    .filter((l) => l.transcription && (!cats || cats.has(l.category)))
     .map((l) => ({ l, score: keywordScore(l, tokens) }))
     .filter(({ l, score }) => score > 0 && satisfies(l, opts.constraints))
     .filter(({ l }) => attrs.every(([k, v]) => String((l.transcription as any)[k]) === v || (k === "vibe" && l.transcription!.vibe_tags.includes(v as any))))

@@ -19,7 +19,9 @@ const url = args.find((a) => a.startsWith("http")) ?? "https://www.kleinanzeigen
 const pages = Number(args[args.indexOf("--pages") + 1] ?? 1) || 1;
 const details = args.includes("--details");
 const merge = args.includes("--merge");
-const category = args[args.indexOf("--category") + 1] && args.includes("--category") ? args[args.indexOf("--category") + 1] : "kommode";
+const catArg = args.includes("--category") ? args[args.indexOf("--category") + 1] : undefined;
+if (args.includes("--category") && (!catArg || catArg.startsWith("--"))) throw new Error("--category needs a value, e.g. --category lampe");
+const category = catArg ?? "kommode";
 const DELAY_MS = 1500;
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36 (study project)";
 
@@ -121,7 +123,8 @@ for (let p = 1; p <= pages; p++) {
   const items = parseSearch(await get(u));
   console.error(`  ${items.length} ads`);
   if (!items.length) break;
-  all.push(...items);
+  const have = new Set(all.map((l) => l.id));
+  all.push(...items.filter((l) => !have.has(l.id))); // promoted ads repeat across pages
   await sleep(DELAY_MS);
 }
 for (const l of all) {

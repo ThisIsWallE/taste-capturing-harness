@@ -10,7 +10,7 @@ import express from "express";
 import path from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { zodToJsonSchema } from "../core/zod-json.ts";
-import { allListings, getListing, humanSearch } from "../core/db.ts";
+import { allListings, getListing, humanSearch, listingText, tokenize } from "../core/db.ts";
 import { DATA_DIR, ROOT, readJson, writeJson } from "../core/store.ts";
 import fs from "node:fs";
 import { TOOLS, runTool, toolEvents } from "../core/tools.ts";
@@ -35,11 +35,13 @@ export function createApp() {
   app.get("/holdout", (_req, res) => res.sendFile(path.join(ROOT, "web", "holdout.html")));
   app.get("/ui/board.html", (_req, res) => res.type("html").send(boardHtml()));
   app.get("/llms.txt", (_req, res) => res.type("text/plain").send(llmsTxt()));
+  app.get("/docs.md", (req, res) => res.type("text/markdown").send(docsMarkdown(`${req.protocol}://${req.get("host")}`)));
 
   // ---- human website API ----
   app.get("/api/search", (req, res) => {
     const t0 = performance.now();
-    const r = humanSearch(String(req.query.q ?? ""), Number(req.query.page ?? 1));
+    const num = (v: unknown) => (v === undefined || v === "" ? undefined : Number(v));
+    const r = humanSearch(String(req.query.q ?? ""), Number(req.query.page ?? 1), 25, { min: num(req.query.min), max: num(req.query.max) });
     res.json({ ...r, ms: +(performance.now() - t0).toFixed(1) });
   });
   app.get("/api/listing/:id", (req, res) => {
@@ -50,8 +52,17 @@ export function createApp() {
   // ---- under the hood ----
   app.get("/api/db", (req, res) => {
     const off = Number(req.query.offset ?? 0), lim = Math.min(200, Number(req.query.limit ?? 50));
+    const cat = String(req.query.category ?? ""), q = String(req.query.q ?? "").trim();
+    const tokens = q ? tokenize(q) : [];
     const all = allListings();
-    res.json({ total: all.length, rows: all.slice(off, off + lim) });
+    const rows = all.filter((l) => (!cat || l.category === cat) && (!tokens.length || tokens.every((t) => listingText(l).includes(t))));
+    const categories: Record<string, { total: number; transcribed: number }> = {};
+    for (const l of all) {
+      const c = (categories[l.category] ??= { total: 0, transcribed: 0 });
+      c.total++;
+      if (l.transcription) c.transcribed++;
+    }
+    res.json({ total: rows.length, all: all.length, categories, rows: rows.slice(off, off + lim) });
   });
   app.get("/api/tools", (_req, res) =>
     res.json(TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, visibility: t.visibility ?? ["model", "app"], ui: !!t.ui, inputSchema: zodToJsonSchema(t.input) }))),
@@ -106,6 +117,61 @@ export function createApp() {
   return app;
 }
 
+export const INSTALL_COMMAND = "claude plugin marketplace add ThisIsWallE/taste-capturing-harness && claude plugin install taste-shop@taste-capturing-harness";
+
+/** The documentation page as Markdown (served at /docs.md, copied by the "Copy for LLM" button). */
+export function docsMarkdown(origin: string) {
+  const counts: Record<string, number> = {};
+  for (const l of allListings()) if (l.transcription) counts[l.category] = (counts[l.category] ?? 0) + 1;
+  const tools = TOOLS.filter((t) => !t.visibility || t.visibility.includes("model"));
+  const params = (t: (typeof TOOLS)[number]) => {
+    const js: any = zodToJsonSchema(t.input);
+    const req = new Set<string>(js.required ?? []);
+    const rows = Object.entries<any>(js.properties ?? {}).map(([k, v]) => {
+      const type = v.enum ? v.enum.map((x: string) => `\`${x}\``).join(" \\| ") : v.type === "array" ? `${v.items?.type ?? "object"}[]` : v.type ?? "object";
+      return `| \`${k}\` | ${type} | ${req.has(k) ? "yes" : ""} | ${(v.description ?? "").replace(/\|/g, "\\|")} |`;
+    });
+    return rows.length ? ["| Parameter | Type | Required | Description |", "|---|---|---|---|", ...rows].join("\n") : "_No parameters._";
+  };
+  return [
+    "# KleinKram for agents: documentation",
+    "",
+    "KleinKram is an agent-first second-hand marketplace (Munich). Instead of scrolling result pages, an agent queries one structured database in which every listing photo has been transcribed into attributes by a vision model, and a taste harness learns what *you* like from a few swipes on a visual board.",
+    "",
+    `Listings with a photo transcription: ${Object.entries(counts).map(([c, n]) => `${c} ${n}`).join(", ")}.`,
+    "",
+    "## Install",
+    "",
+    "**Claude Code (plugin):**",
+    "",
+    "```bash",
+    INSTALL_COMMAND,
+    "```",
+    "",
+    `**Claude.ai / Claude Desktop (custom connector):** expose the server with a tunnel (e.g. \`npx cloudflared tunnel --url http://localhost:3000\`) and add \`https://<tunnel>/mcp\` under Settings → Connectors → Add custom connector. Locally, the MCP endpoint is \`${origin}/mcp\` (Streamable HTTP).`,
+    "",
+    "**Claude Desktop (local, stdio):** run `npm run desktop-config` in the repository and paste the printed `taste-shop` entry into `claude_desktop_config.json`.",
+    "",
+    "## How a shopping conversation works",
+    "",
+    "1. `get_taste_profile`: load what is already known about the user.",
+    "2. `start_taste_session`: show a swipe board of diverse photos (renders inline as an MCP App).",
+    "3. The user reacts with love / like / dislike; the board reports back when they are done.",
+    "4. `get_recommendations`: the top 3 with reasons, shown as picture cards.",
+    "5. `save_taste_profile`: with the user's OK, remember the taste in `taste.md` for next time.",
+    "",
+    "## What a listing looks like",
+    "",
+    "Every listing has the marketplace fields (title, description, price, location, photos) plus a `transcription` of its photo: a one-sentence `summary` and structured attributes.",
+    "",
+    "`" + "style, color_family, primary_color, material, finish, era, legs, handles, drawers, width_cm_est, height_cm_est, size_class, condition, vibe_tags, photo_quality" + "`",
+    "",
+    "## Tools",
+    "",
+    ...tools.flatMap((t) => [`### \`${t.name}\`${t.ui ? " (renders UI)" : ""}`, "", t.description, "", params(t), ""]),
+  ].join("\n");
+}
+
 function llmsTxt() {
   return [
     "# Kleinanzeigen-for-agents (demo)",
@@ -114,7 +180,8 @@ function llmsTxt() {
     "",
     "## Connect",
     "- MCP (Streamable HTTP): POST /mcp",
-    "- Claude Code plugin: /plugin marketplace add ThisIsWallE/taste-capturing-harness",
+    "- Claude Code plugin: " + INSTALL_COMMAND,
+    "- Full docs as Markdown: GET /docs.md",
     "",
     "## Tools",
     ...TOOLS.filter((t) => !t.visibility || t.visibility.includes("model")).map((t) => `- ${t.name}: ${t.description.split(/\.\s(?=[A-Z])/)[0].replace(/\.$/, "")}.`),

@@ -32,7 +32,7 @@ export const COLOR_FAMILIES = [
 ] as const;
 export type ColorFamily = (typeof COLOR_FAMILIES)[number];
 
-export const MATERIALS = ["solid-wood", "veneer", "particle-board", "metal", "rattan", "lacquer"] as const;
+export const MATERIALS = ["solid-wood", "veneer", "particle-board", "metal", "rattan", "lacquer", "glass", "fabric", "stone-ceramic"] as const;
 export type Material = (typeof MATERIALS)[number];
 
 export const FINISHES = ["matte", "glossy", "oiled", "painted", "distressed"] as const;
@@ -44,7 +44,7 @@ export type Era = (typeof ERAS)[number];
 export const LEGS = ["tapered", "plinth", "hairpin", "carved", "metal-frame", "none"] as const;
 export type Legs = (typeof LEGS)[number];
 
-export const HANDLES = ["knobs", "bar-pulls", "cut-out", "ornate-brass", "push-to-open", "leather-tabs"] as const;
+export const HANDLES = ["knobs", "bar-pulls", "cut-out", "ornate-brass", "push-to-open", "leather-tabs", "none"] as const;
 export type Handles = (typeof HANDLES)[number];
 
 export const SIZE_CLASSES = ["small", "medium", "large"] as const;
@@ -98,7 +98,7 @@ export interface Listing {
   price_type: "fixed" | "VB" | "free";
   location: string;
   posted_at: string; // ISO date
-  category: string; // e.g. "kommode"
+  category: string; // "kommode" | "lampe" | "couchtisch" | "beistelltisch" | "teppich"
   images: string[]; // absolute URLs or paths served by the web server (/images/...)
   transcription: Transcription | null;
 }

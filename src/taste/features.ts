@@ -23,8 +23,8 @@ export function features(l: Listing): Features {
     [`handles=${t.handles}`]: 0.6,
     [`size=${t.size_class}`]: 0.6,
     [`condition=${t.condition}`]: 0.5,
-    [`drawers=${t.drawers <= 3 ? "few" : t.drawers <= 6 ? "some" : "many"}`]: 0.3,
   };
+  if (t.drawers > 0 || l.category === "kommode") f[`drawers=${t.drawers <= 3 ? "few" : t.drawers <= 6 ? "some" : "many"}`] = 0.3;
   for (const v of t.vibe_tags) f[`vibe=${v}`] = 0.5;
   return f;
 }
@@ -41,6 +41,7 @@ export function label(key: string): string {
   const [g, v] = key.split("=");
   const pretty = v.replace(/-/g, " ");
   if (g === "legs") return v === "none" ? "no legs" : `${pretty} legs`;
+  if (g === "handles" && v === "none") return "no handles";
   if (g === "handles") return v === "push-to-open" ? "handleless" : `${pretty} handles`;
   if (g === "size") return `${pretty} size`;
   if (g === "drawers") return `${pretty} drawers`;

@@ -116,7 +116,7 @@ export const TOOLS: ToolDef[] = [
     name: "search_listings",
     title: "Search listings",
     description:
-      "Search the second-hand marketplace database (Munich, currently mostly 'Kommode' / chests of drawers). " +
+      "Search the second-hand marketplace database (Munich: Kommode / chests of drawers, Lampe / lamps, Couchtisch & Beistelltisch / coffee & side tables, Teppich / rugs). " +
       "NOT the first step for a shopping request: when the user says they are looking for / want to buy something, call start_taste_session first so they can react to photos, then get_recommendations. " +
       "Use search_listings only for exact lookups (a specific model, a count, a filter question) or when the user explicitly declines the board. One call replaces scrolling dozens of result pages. Every listing has a structured transcription of its photo. Use `attributes` for exact attribute filters, e.g. {\"style\":\"mid-century\",\"color_family\":\"dark-wood\"}.",
     input: {
@@ -151,7 +151,7 @@ export const TOOLS: ToolDef[] = [
       " After the user has reacted (they will tell you, or you see it in context), call get_recommendations.",
     input: {
       query: z.string().describe("What the user wants, e.g. 'Kommode'"),
-      category: z.string().optional().describe("Product category, default 'kommode'"),
+      category: z.enum(["kommode", "lampe", "couchtisch", "beistelltisch", "teppich"]).optional().describe("Product category (default kommode); put the German category word in query too, e.g. query 'Lampe'"),
       constraints: constraintsShape,
       prefer: featureKeys.describe("Soft preferences as attribute keys, e.g. ['color=light-wood']"),
       avoid: featureKeys.describe("Things to avoid as attribute keys, e.g. ['finish=glossy']"),

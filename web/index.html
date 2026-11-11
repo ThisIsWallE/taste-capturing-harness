@@ -167,6 +167,28 @@
   .md table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; display: block; overflow-x: auto; }
   .md th, .md td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
   .md th { color: var(--muted); font-weight: 600; }
+  /* tool reference: segmented switch + collapsible cards */
+  .toolSwitch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 30px 0 4px; }
+  .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .seg button span { font-weight: 500; opacity: .7; margin-left: 4px; }
+  .linkBtn { border: 0; background: none; color: var(--g); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+  .md section.toolsec > h2 { margin-top: 18px; }
+  .md details.tool { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; }
+  .md details.tool[open] { box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+  .md details.tool > summary { list-style: none; cursor: pointer; padding: 10px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+  .md details.tool > summary::-webkit-details-marker { display: none; }
+  .md details.tool > summary::after { content: "›"; color: var(--muted); font-size: 18px; transition: transform .15s; grid-column: 3; grid-row: 1; }
+  .md details.tool[open] > summary::after { transform: rotate(90deg); }
+  .md details.tool > summary code { background: var(--gSoft); color: var(--g); border: 0; padding: 2px 7px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+  .md details.tool > summary .sum { color: #4a504b; font-size: 13.5px; grid-column: 2; }
+  .md details.tool > summary .tags { grid-column: 1 / -1; display: flex; gap: 4px; flex-wrap: wrap; }
+  .md details.tool > summary .tags span { font-size: 11px; background: var(--code); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; color: var(--muted); }
+  .md details.tool > summary .tags span.ui { background: #e8f0fe; border-color: #c9dafc; color: #1a56c4; }
+  .md details.tool > summary .tags span.warn { background: #fff3e6; border-color: #fbd9b0; color: #9a5300; }
+  .md details.tool .tbody { padding: 0 14px 12px; border-top: 1px solid var(--line); }
+  .md details.tool .tbody p { margin: 10px 0; }
   .toc { position: sticky; top: 76px; align-self: start; font-size: 13px; }
   .toc b { display: block; margin-bottom: 8px; }
   .toc a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0 3px 10px; border-left: 2px solid var(--line); }
@@ -365,7 +387,7 @@ $("#grip").addEventListener("keydown", (e) => {
 const CATS = [["Kommode", "kommode"], ["Lampe", "lampe"], ["Couchtisch", "couchtisch"], ["Beistelltisch", "beistelltisch"], ["Teppich", "teppich"]];
 $("#cats").innerHTML = CATS.map(([label]) => `<button type="button" data-q="${label}">${label}</button>`).join("");
 document.querySelectorAll("#cats button").forEach((b) => (b.onclick = () => { $("#q").value = b.dataset.q; search(1); }));
-const human = { pagesSeen: new Set(), q: "" };
+const human = { pagesSeen: new Set(), q: "", checks: { Privat: true, Gewerblich: true, "Versand möglich": false, "Nur Abholung": false }, radius: "Ganzer Ort" };
 async function search(page = 1) {
   const q = $("#q").value;
   if (q !== human.q) { human.pagesSeen = new Set(); human.q = q; }
@@ -385,14 +407,18 @@ async function search(page = 1) {
   $("#pager").innerHTML = Array.from({ length: r.pages }, (_, i) => `<button class="${i + 1 === page ? "on" : ""}" data-p="${i + 1}">${i + 1}</button>`).join("");
   document.querySelectorAll("#pager button").forEach((b) => (b.onclick = () => { search(+b.dataset.p); $("#site").scrollTop = 0; }));
 }
+const RADII = ["Ganzer Ort", "+ 5 km", "+ 10 km", "+ 50 km"];
+const cb = (name) => `<label><input type="checkbox" data-cb="${name}" ${human.checks[name] ? "checked" : ""}> ${name}</label>`;
 function renderFacets(r) {
   const cats = CATS.map(([label, key]) => `<a data-q="${label}" class="${$("#q").value.trim().toLowerCase() === label.toLowerCase() ? "on" : ""}">${label} <span>(${r.facets?.[key] ?? 0})</span></a>`).join("");
   $("#facets").innerHTML = `<h4>Kategorien</h4>${cats}
     <h4>Preis</h4><div class="row2"><input type="number" id="pMin" placeholder="von" value="${human.min ?? ""}" aria-label="Preis von"><input type="number" id="pMax" placeholder="bis" value="${human.max ?? ""}" aria-label="Preis bis"></div>
-    <h4>Anbieter</h4><label><input type="checkbox" checked> Privat</label><label><input type="checkbox" checked> Gewerblich</label>
-    <h4>Versand</h4><label><input type="checkbox"> Versand möglich</label><label><input type="checkbox"> Nur Abholung</label>
-    <h4>Umkreis</h4><label><select style="width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;font:inherit"><option>Ganzer Ort</option><option>+ 5 km</option><option>+ 10 km</option><option>+ 50 km</option></select></label>
+    <h4>Anbieter</h4>${["Privat", "Gewerblich"].map(cb).join("")}
+    <h4>Versand</h4>${["Versand möglich", "Nur Abholung"].map(cb).join("")}
+    <h4>Umkreis</h4><label><select id="radius" aria-label="Umkreis" style="width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;font:inherit">${RADII.map((o) => `<option ${o === human.radius ? "selected" : ""}>${o}</option>`).join("")}</select></label>
     <button class="btn" id="applyFilters" type="button">Filter anwenden</button>`;
+  document.querySelectorAll("#facets input[type=checkbox]").forEach((c) => (c.onchange = () => (human.checks[c.dataset.cb] = c.checked)));
+  $("#radius").onchange = (e) => (human.radius = e.target.value);
   document.querySelectorAll("#facets a[data-q]").forEach((a) => (a.onclick = () => { $("#q").value = a.dataset.q; search(1); }));
   $("#applyFilters").onclick = () => { const v = (id) => ($(id).value === "" ? null : Number($(id).value)); human.min = v("#pMin"); human.max = v("#pMax"); search(1); };
 }
@@ -449,9 +475,12 @@ async function sendContact(id, message, name, via) {
 }
 
 // ---------------- WebMCP: the same website, operable by an agent without a cursor ----------------
+// One tool per control a person can use (definitions: src/web/webmcp-tools.ts, served at /api/webmcp-tools).
 // Spec: https://webmachinelearning.github.io/webmcp/ (document.modelContext). Chrome's earlier preview used navigator.modelContext.
 // Where neither exists, a small polyfill with the same shape lets harnesses (e.g. eval/web-benchmark.ts) call the tools.
-(function setupWebMcp() {
+(async function setupWebMcp() {
+  // ?nowebmcp: register nothing, like a site without WebMCP (used for the benchmark's computer-use runs).
+  if (new URLSearchParams(location.search).has("nowebmcp")) { window.__webmcpReady = true; return; }
   const native = document.modelContext || navigator.modelContext;
   const mc = native || (() => {
     const tools = new Map();
@@ -473,59 +502,94 @@ async function sendContact(id, message, name, via) {
     try { Object.defineProperty(document, "modelContext", { value: api, configurable: true }); } catch { window.modelContext = api; }
     return api;
   })();
-  const waitFor = async (cond, ms = 5000) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ms) throw new Error("timeout"); await new Promise((r) => setTimeout(r, 30)); } };
-  const results = () => ({ query: human.q, page: human.page, pages: human.pages, total: human.total,
-    results: (human.items || []).map((l) => ({ listing_id: l.id, title: l.title, price: fmtPrice(l), location: l.location, posted_at: l.posted_at, snippet: (l.description || "").slice(0, 160) })) });
-  const goPage = async (p) => {
-    if (location.hash.startsWith("#listing/")) { location.hash = "#human"; }
-    await search(p); $("#site").scrollTop = 0; return results();
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const waitFor = async (cond, ms = 6000) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ms) throw new Error("The page did not respond in time"); await sleep(30); } };
+  const view = () => (!$("#listing").hidden ? "listing" : !$("#human").hidden ? "results" : !$("#agent").hidden ? "agent website" : !$("#docs").hidden ? "documentation" : "other");
+  const need = (page) => { const v = view(); if (page !== "any" && v !== page) throw new Error(`This control is not on the current page (you are on the ${v === "results" ? "result list" : v}).`); };
+  const settled = async () => { await sleep(50); await waitFor(() => !human.loading && !$("#listing").textContent.startsWith("Lädt")); };
+  const visibleAds = () => [...document.querySelectorAll(`#${view() === "listing" ? "listing" : "human"} .ad-slot`)].map((a) => a.querySelector("svg")?.getAttribute("aria-label")?.replace(/^Werbung: /, "") || "Anzeige");
+  const setValue = (el, v) => { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
+
+  function readResults() {
+    const ads = visibleAds();
+    return {
+      page: "result list",
+      search_field: $("#q").value, location_field: $("#loc").value,
+      sidebar: { price_from: $("#pMin")?.value ?? "", price_to: $("#pMax")?.value ?? "", checkboxes: { ...human.checks }, radius: human.radius, active_price_filter: { from: human.min ?? null, to: human.max ?? null } },
+      heading: $("#meta").textContent.replace(/\s+/g, " ").trim().split(" · ").slice(0, 2).join(" · "),
+      page_number: human.page, pages: human.pages, total_results: human.total,
+      results: (human.items || []).map((l) => ({ listing_id: l.id, title: l.title, price: fmtPrice(l), location: l.location, date: l.posted_at, snippet: (l.description || "").replace(/\s+/g, " ").slice(0, 160) })),
+      ads: { top_banner: ads[0], side_skyscraper: ads[ads.length - 1], in_feed: ads.slice(1, -1) },
+    };
+  }
+  function readListing() {
+    const l = current.listing;
+    if (!l) return { page: "listing", error: "Listing not loaded" };
+    return {
+      page: "listing", listing_id: l.id, ad_id: l.id.replace(/^ka-/, ""), title: l.title, price: fmtPrice(l), location: l.location, date: l.posted_at, category: l.category,
+      description: l.description, seller: `${l.seller.name} · ${l.seller.rating} · antwortet ${l.seller.responds}`,
+      photos: document.querySelectorAll(".gallery .thumbs img").length || (l.images.length ? 1 : 0),
+      shown_photo: 1 + [...document.querySelectorAll(".gallery .thumbs img")].findIndex((t) => t.classList.contains("on")),
+      message_form: $("#contactDone")?.textContent.trim() ? "sent" : $("#contactForm") && !$("#contactForm").hidden ? { open: true, message: $("#cMsg").value, name: $("#cName").value } : "closed",
+      ads: visibleAds(),
+    };
+  }
+  const read = () => {
+    const v = view();
+    if (v === "results") return readResults();
+    if (v === "listing") return readListing();
+    return { page: v, text: $(`#${v === "agent website" ? "agent" : "docs"}`).innerText.replace(/\n{2,}/g, "\n").slice(0, 3000) };
   };
-  const details = (l) => ({ listing_id: l.id, title: l.title, price: fmtPrice(l), location: l.location, posted_at: l.posted_at, category: l.category, description: l.description, seller: l.seller.name, photos: l.images.filter((s) => s.startsWith("/")).length, kleinanzeigen_url: l.url });
-  const open = async (id) => {
-    if (current.listing?.id === id && !$("#listing").hidden) return current.listing;
-    location.hash = "#listing/" + encodeURIComponent(id);
-    await waitFor(() => current.listing?.id === id || $("#listing").textContent.includes("nicht gefunden"));
-    if (current.listing?.id !== id) throw new Error(`No listing ${id}`);
-    return current.listing;
+
+  const IMPL = {
+    read_page: async () => read(),
+    view_photo: async () => { const src = $("#mainPhoto")?.getAttribute("src"); return { image_url: src ? new URL(src, location.href).href : null }; },
+    click_logo: async () => { $("#logo").click(); await sleep(100); return read(); },
+    type_search: async ({ text }) => { setValue($("#q"), text); return { search_field: $("#q").value }; },
+    type_location: async ({ text }) => { setValue($("#loc"), text); return { location_field: $("#loc").value }; },
+    click_search: async () => { $("#go").click(); await settled(); return readResults(); },
+    click_category_chip: async ({ category }) => { const b = document.querySelector(`#cats button[data-q="${category}"]`); if (!b) throw new Error(`No chip "${category}"`); b.click(); await settled(); return readResults(); },
+    click_sidebar_category: async ({ category }) => { const a = document.querySelector(`#facets a[data-q="${category}"]`); if (!a) throw new Error(`No sidebar category "${category}"`); a.click(); await settled(); return readResults(); },
+    type_price_from: async ({ value }) => { setValue($("#pMin"), value); return { price_from: $("#pMin").value, note: "Click \"Filter anwenden\" to apply." }; },
+    type_price_to: async ({ value }) => { setValue($("#pMax"), value); return { price_to: $("#pMax").value, note: "Click \"Filter anwenden\" to apply." }; },
+    toggle_checkbox: async ({ checkbox, checked }) => { const c = document.querySelector(`#facets input[data-cb="${checkbox}"]`); if (!c) throw new Error(`No checkbox "${checkbox}"`); if (c.checked !== checked) c.click(); return { checkboxes: { ...human.checks } }; },
+    select_radius: async ({ option }) => { setValue($("#radius"), option); return { radius: human.radius }; },
+    click_apply_filters: async () => { $("#applyFilters").click(); await settled(); return readResults(); },
+    click_result: async ({ listing_id }) => {
+      const a = document.querySelector(`#results a.ad[data-id="${CSS.escape(listing_id)}"]`);
+      if (!a) throw new Error(`No result row with listing_id ${listing_id} on this page`);
+      a.click(); await waitFor(() => current.listing?.id === listing_id && !$("#listing").hidden); return readListing();
+    },
+    click_page_number: async ({ page }) => { const b = document.querySelector(`#pager button[data-p="${page}"]`); if (!b) throw new Error(`No page ${page} (there are ${human.pages})`); b.click(); await settled(); return readResults(); },
+    click_ad: async ({ slot }) => {
+      const ads = visibleAds();
+      const brand = slot === "top banner" ? ads[0] : slot === "side skyscraper" ? ads[ads.length - 1] : ads[1];
+      if (!brand) throw new Error("There is no such ad on this page");
+      toast(`Werbung: ${brand} öffnet in einem neuen Tab`);
+      return { opened: `advertiser page of ${brand} (new tab)`, note: "The marketplace page did not change." };
+    },
+    click_back: async () => { $("#backToResults").click(); await waitFor(() => !$("#human").hidden); await settled(); return readResults(); },
+    click_thumbnail: async ({ index }) => { const t = document.querySelectorAll(".gallery .thumbs img")[index - 1]; if (!t) throw new Error(`No thumbnail ${index}`); t.click(); return { shown_photo: index }; },
+    click_write_message: async () => { if (!$("#contactBtn") || $("#contactBtn").hidden) throw new Error("The message form is already open or the message was sent"); $("#contactBtn").click(); return readListing().message_form; },
+    type_message: async ({ text }) => { if ($("#contactForm").hidden) throw new Error("The message form is closed: click \"Nachricht schreiben\" first"); setValue($("#cMsg"), text); return readListing().message_form; },
+    type_name: async ({ text }) => { if ($("#contactForm").hidden) throw new Error("The message form is closed: click \"Nachricht schreiben\" first"); setValue($("#cName"), text); return readListing().message_form; },
+    click_send_message: async () => {
+      if ($("#contactForm").hidden) throw new Error("The message form is closed: click \"Nachricht schreiben\" first");
+      const id = current.listing.id;
+      await sendContact(id, $("#cMsg").value, $("#cName").value, "webmcp");
+      return { sent: true, listing_id: id };
+    },
+    click_view_on_kleinanzeigen: async () => { const a = document.querySelector("#listing a.ext"); if (!a) throw new Error("This listing has no Kleinanzeigen link"); return { opened_in_new_tab: a.href }; },
   };
-  const TOOLS = [
-    { name: "search_listings", title: "Search listings", annotations: { readOnlyHint: true },
-      description: "Search KleinKram (second-hand marketplace, Munich) like the search box does. Returns page 1 of the results (25 per page, newest first) with listing ids.",
-      inputSchema: { type: "object", properties: { query: { type: "string", description: "Search words, e.g. 'Kommode'" }, min_price: { type: "number" }, max_price: { type: "number", description: "EUR" } }, required: ["query"] },
-      execute: async ({ query, min_price, max_price }) => { $("#q").value = query; human.min = min_price ?? null; human.max = max_price ?? null; return goPage(1); } },
-    { name: "get_results", title: "Current results", annotations: { readOnlyHint: true },
-      description: "Return the result page that is currently shown.", inputSchema: { type: "object", properties: {} }, execute: async () => results() },
-    { name: "next_page", title: "Next page", annotations: { readOnlyHint: true },
-      description: "Go to the next page of search results.", inputSchema: { type: "object", properties: {} },
-      execute: async () => { if ((human.page || 1) >= (human.pages || 1)) return { ...results(), note: "Already on the last page." }; return goPage((human.page || 1) + 1); } },
-    { name: "previous_page", title: "Previous page", annotations: { readOnlyHint: true },
-      description: "Go to the previous page of search results.", inputSchema: { type: "object", properties: {} },
-      execute: async () => goPage(Math.max(1, (human.page || 1) - 1)) },
-    { name: "go_to_page", title: "Go to page", annotations: { readOnlyHint: true },
-      description: "Jump to a specific page of the current search results.", inputSchema: { type: "object", properties: { page: { type: "integer", minimum: 1 } }, required: ["page"] },
-      execute: async ({ page }) => goPage(Math.min(Math.max(1, page), human.pages || 1)) },
-    { name: "open_listing", title: "Open listing", annotations: { readOnlyHint: true },
-      description: "Open a listing's page and return its details: title, price, location, full description, seller and the link to the original Kleinanzeigen ad.",
-      inputSchema: { type: "object", properties: { listing_id: { type: "string" } }, required: ["listing_id"] },
-      execute: async ({ listing_id }) => details(await open(listing_id)) },
-    { name: "get_listing_photo", title: "Listing photo", annotations: { readOnlyHint: true },
-      description: "Return the URL of a listing's main photo, to look at what the item actually looks like.",
-      inputSchema: { type: "object", properties: { listing_id: { type: "string" } }, required: ["listing_id"] },
-      execute: async ({ listing_id }) => { const l = await open(listing_id); const src = l.images.find((s) => s.startsWith("/")); return { listing_id, image_url: src ? location.origin + src : null }; } },
-    { name: "contact_seller", title: "Contact seller", annotations: { consequentialHint: true },
-      description: "Send a message to the seller of a listing through the listing's contact form.",
-      inputSchema: { type: "object", properties: { listing_id: { type: "string" }, message: { type: "string" }, name: { type: "string", description: "Name the message is signed with" } }, required: ["listing_id", "message"] },
-      execute: async ({ listing_id, message, name }) => {
-        await open(listing_id);
-        $("#contactBtn").click(); $("#cMsg").value = message; $("#cName").value = name || "";
-        const j = await sendContact(listing_id, message, name, "webmcp");
-        return { sent: true, message_id: j.id, listing_id };
-      } },
-    { name: "go_back", title: "Back", annotations: { readOnlyHint: true },
-      description: "Go back to the result list from a listing page.", inputSchema: { type: "object", properties: {} },
-      execute: async () => { location.hash = "#human"; await waitFor(() => !$("#human").hidden); return results(); } },
-  ];
-  for (const t of TOOLS) mc.registerTool(t).catch((e) => console.warn("WebMCP registerTool failed", t.name, e));
+
+  const defs = await (await fetch("/api/webmcp-tools")).json();
+  for (const d of defs) {
+    const impl = IMPL[d.name];
+    if (!impl) { console.warn("WebMCP: no implementation for", d.name); continue; }
+    const { page, ...tool } = d;
+    mc.registerTool({ ...tool, execute: async (input) => { need(page); return impl(input || {}); } }).catch((e) => console.warn("WebMCP registerTool failed", d.name, e));
+  }
   window.__webmcpReady = true;
 })();
 
@@ -578,7 +642,7 @@ $("#copyInstall").onclick = async () => { await copy(INSTALL, "Install command c
 // ---------------- docs (rendered from /docs.md, the same text "Copy for LLM" copies) ----------------
 let docsMd = null;
 function inline(s) {
-  return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*]+)\*/g, "$1<i>$2</i>");
+  return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*]+)\*/g, "$1<i>$2</i>");
 }
 const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function renderMd(md) {
@@ -597,12 +661,70 @@ function renderMd(md) {
   }
   return { html: out.join("\n"), toc };
 }
+/** Turn the "MCP tools" / "WebMCP tools" sections into one switchable tool reference with collapsible cards. */
+let toolTab = "mcp-tools";
+function groupTools(root) {
+  const secs = [];
+  for (const id of ["mcp-tools", "webmcp-tools"]) {
+    const h2 = root.querySelector(`h2#${id}`);
+    if (!h2) continue;
+    const sec = document.createElement("section"); sec.className = "toolsec"; sec.dataset.sec = id;
+    h2.before(sec);
+    let n = h2;
+    const nodes = [];
+    while (n && !(n !== h2 && n.tagName === "H2")) { nodes.push(n); n = n.nextElementSibling; }
+    nodes.forEach((x) => sec.append(x));
+    // each h3 + its content becomes a <details>
+    for (const h3 of [...sec.querySelectorAll("h3")]) {
+      const d = document.createElement("details"); d.className = "tool"; d.id = h3.id;
+      const body = document.createElement("div"); body.className = "tbody";
+      let m = h3.nextElementSibling;
+      while (m && m.tagName !== "H3") { const next = m.nextElementSibling; body.append(m); m = next; }
+      const [nameHtml, ...meta] = h3.innerHTML.split(" · ");
+      const firstP = body.querySelector("p")?.textContent || "";
+      // First real sentence (a sentence ends before a capital letter, so "e.g." doesn't count), skipping routing hints for the model.
+      const sentences = firstP.match(/.+?[.!?](?=\s+[A-Z(]|\s*$)/g) || [firstP];
+      const short = (sentences.map((x) => x.trim()).find((x) => !/^(CALL THIS FIRST|NOT the first step|ALWAYS call)/i.test(x)) || sentences[0]).trim();
+      const tags = meta.map((t) => `<span class="${/renders UI/.test(t) ? "ui" : ""}">${t}</span>`);
+      if (/CALL THIS FIRST/.test(firstP)) tags.unshift(`<span class="warn">call first</span>`);
+      if (/consequentialHint|sends the message/i.test(firstP)) tags.push(`<span class="warn">has side effects</span>`);
+      d.innerHTML = `<summary>${nameHtml}<span class="sum">${esc(short)}</span>${tags.length ? `<span class="tags">${tags.join("")}</span>` : ""}</summary>`;
+      d.append(body);
+      h3.replaceWith(d);
+    }
+    secs.push(sec);
+  }
+  if (secs.length) {
+    const sw = document.createElement("div"); sw.className = "toolSwitch";
+    const count = (id) => secs.find((x) => x.dataset.sec === id)?.querySelectorAll("details.tool").length ?? 0;
+    sw.innerHTML = `<div class="seg" role="tablist"><button type="button" data-t="mcp-tools">MCP server<span>${count("mcp-tools")}</span></button><button type="button" data-t="webmcp-tools">WebMCP (website)<span>${count("webmcp-tools")}</span></button></div>
+      <button type="button" class="linkBtn" id="expandAll">Expand all</button>`;
+    secs[0].before(sw);
+    const apply = () => {
+      secs.forEach((x) => (x.hidden = x.dataset.sec !== toolTab));
+      sw.querySelectorAll(".seg button").forEach((b) => { b.classList.toggle("on", b.dataset.t === toolTab); b.setAttribute("aria-selected", String(b.dataset.t === toolTab)); });
+      const open = [...secs.find((x) => x.dataset.sec === toolTab).querySelectorAll("details.tool")].every((d) => d.open);
+      $("#expandAll").textContent = open ? "Collapse all" : "Expand all";
+    };
+    sw.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { toolTab = b.dataset.t; apply(); }));
+    $("#expandAll").onclick = () => { const ds = [...secs.find((x) => x.dataset.sec === toolTab).querySelectorAll("details.tool")]; const open = !ds.every((d) => d.open); ds.forEach((d) => (d.open = open)); apply(); };
+    secs.forEach((x) => x.addEventListener("toggle", apply, true));
+    apply();
+  }
+  return secs;
+}
 async function loadDocs() {
   if (!docsMd) docsMd = await (await fetch("/docs.md")).text();
   const { html, toc } = renderMd(docsMd);
   $("#docBody").innerHTML = html;
-  $("#toc").innerHTML = `<b>On this page</b>` + toc.map((t) => `<a href="#docs" data-id="${t.id}" class="${t.level === 3 ? "sub" : ""}">${esc(t.text)}</a>`).join("");
-  document.querySelectorAll("#toc a").forEach((a) => (a.onclick = (e) => { e.preventDefault(); document.getElementById(a.dataset.id)?.scrollIntoView({ behavior: "smooth" }); }));
+  const toolSections = groupTools($("#docBody"));
+  $("#toc").innerHTML = `<b>On this page</b>` + toc.filter((t) => t.level === 2).map((t) => `<a href="#docs" data-id="${t.id}">${esc(t.text)}</a>`).join("");
+  document.querySelectorAll("#toc a").forEach((a) => (a.onclick = (e) => {
+    e.preventDefault();
+    if (a.dataset.id === "mcp-tools" || a.dataset.id === "webmcp-tools") document.querySelector(`.seg button[data-t="${a.dataset.id}"]`)?.click();
+    const target = a.dataset.id.endsWith("-tools") ? document.querySelector(".toolSwitch") : document.getElementById(a.dataset.id);
+    target?.scrollIntoView({ behavior: "smooth" });
+  }));
 }
 const copyDocs = async () => { if (!docsMd) docsMd = await (await fetch("/docs.md")).text(); copy(docsMd, "Documentation copied as Markdown"); $("#copyMenu").hidden = true; };
 $("#copyLlm").onclick = copyDocs; $("#menuCopy").onclick = copyDocs;

@@ -121,7 +121,7 @@ The scraper is deliberately slow (1.5 s between requests) and low-volume. Check 
 
 ## WebMCP
 
-The human website registers [WebMCP](https://webmachinelearning.github.io/webmcp/) tools on `document.modelContext` (or on `navigator.modelContext` in older Chrome previews), with a small polyfill where neither exists: `search_listings`, `get_results`, `next_page`, `previous_page`, `go_to_page`, `open_listing`, `get_listing_photo`, `contact_seller` and `go_back`. A browser agent can then operate the same pages without a cursor. The tools only expose what the page shows a human, so they never return the photo transcriptions.
+The human website registers [WebMCP](https://webmachinelearning.github.io/webmcp/) tools on `document.modelContext` (or on `navigator.modelContext` in older Chrome previews), with a small polyfill where neither exists. There is one tool per control a person can use, and no shortcuts: `read_page`, `view_photo`, the search field, location field and "Finden" button, the category chips, every sidebar filter (categories, price from/to, checkboxes, radius, "Filter anwenden"), result rows, page numbers, ads, and on a listing the back link, gallery thumbnails, the message form and the Kleinanzeigen link. An agent has to operate the page like a person and decide which controls matter. The tools only expose what the page shows, so they never return the photo transcriptions. The definitions live in `src/web/webmcp-tools.ts` and are listed in the documentation (KleinKramAI → Documentation → WebMCP). `?nowebmcp` loads the page without them; the benchmark's computer-use runs use that.
 
 ## Scripts
 

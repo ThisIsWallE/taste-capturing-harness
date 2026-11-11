@@ -13,7 +13,9 @@ import { zodToJsonSchema } from "../core/zod-json.ts";
 import { allListings, getListing, humanSearch, listingText, tokenize } from "../core/db.ts";
 import { DATA_DIR, ROOT, readJson, writeJson } from "../core/store.ts";
 import fs from "node:fs";
-import { TOOLS, runTool, toolEvents } from "../core/tools.ts";
+import { ATTRIBUTE_HELP, TOOLS, runTool, toolEvents } from "../core/tools.ts";
+import { WEBMCP_TOOLS } from "./webmcp-tools.ts";
+import { COLOR_FAMILIES, CONDITIONS, ERAS, FINISHES, HANDLES, LEGS, MATERIALS, SIZE_CLASSES, STYLES, VIBES } from "../core/types.ts";
 import { listMessages, sellerFor, sendMessage } from "../core/contact.ts";
 import * as gt from "../benchmark/groundtruth.ts";
 import * as bench from "../benchmark/lab.ts";
@@ -82,6 +84,7 @@ export function createApp() {
     }
     res.json({ total: rows.length, all: all.length, categories, rows: rows.slice(off, off + lim) });
   });
+  app.get("/api/webmcp-tools", (_req, res) => res.json(WEBMCP_TOOLS));
   app.get("/api/tools", (_req, res) =>
     res.json(TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, visibility: t.visibility ?? ["model", "app"], ui: !!t.ui, inputSchema: zodToJsonSchema(t.input) }))),
   );
@@ -155,20 +158,28 @@ export function createApp() {
 
 export const INSTALL_COMMAND = "claude plugin marketplace add ThisIsWallE/taste-capturing-harness && claude plugin install taste-shop@taste-capturing-harness";
 
-/** The documentation page as Markdown (served at /docs.md, copied by the "Copy for LLM" button). */
+/** The documentation page as Markdown (served at /docs.md, rendered by the docs page, copied by "Copy for LLM"). */
 export function docsMarkdown(origin: string) {
   const counts: Record<string, number> = {};
   for (const l of allListings()) if (l.transcription) counts[l.category] = (counts[l.category] ?? 0) + 1;
   const tools = TOOLS.filter((t) => !t.visibility || t.visibility.includes("model"));
-  const params = (t: (typeof TOOLS)[number]) => {
-    const js: any = zodToJsonSchema(t.input);
-    const req = new Set<string>(js.required ?? []);
-    const rows = Object.entries<any>(js.properties ?? {}).map(([k, v]) => {
-      const type = v.enum ? v.enum.map((x: string) => `\`${x}\``).join(" \\| ") : v.type === "array" ? `${v.items?.type ?? "object"}[]` : v.type ?? "object";
-      return `| \`${k}\` | ${type} | ${req.has(k) ? "yes" : ""} | ${(v.description ?? "").replace(/\|/g, "\\|")} |`;
-    });
+  const cellType = (v: any) => (v.enum ? v.enum.map((x: string) => `\`${x}\``).join(" · ") : v.type === "array" ? `${v.items?.enum ? "list of keys" : (v.items?.type ?? "object") + "[]"}` : v.type ?? "object");
+  const esc = (x: string) => x.replace(/\|/g, "\\|").replace(/\n/g, " ");
+  const params = (schema: any) => {
+    const rows: string[] = [];
+    const walk = (props: Record<string, any>, req: Set<string>, prefix: string) => {
+      for (const [k, v] of Object.entries(props)) {
+        if (v.type === "object" && v.properties) { walk(v.properties, new Set(v.required ?? []), `${prefix}${k}.`); continue; }
+        rows.push(`| \`${prefix}${k}\` | ${esc(cellType(v))} | ${req.has(k) && !prefix ? "yes" : ""} | ${esc(v.description ?? "")} |`);
+      }
+    };
+    walk(schema.properties ?? {}, new Set(schema.required ?? []), "");
     return rows.length ? ["| Parameter | Type | Required | Description |", "|---|---|---|---|", ...rows].join("\n") : "_No parameters._";
   };
+  // The long attribute list in some descriptions is for the model; the docs show it once, as a table.
+  const desc = (d: string) => d.replace(ATTRIBUTE_HELP, "Attribute keys: see *Attribute vocabulary* below.");
+  const vocab: [string, readonly string[]][] = [["style", STYLES], ["color", COLOR_FAMILIES], ["material", MATERIALS], ["finish", FINISHES], ["era", ERAS], ["legs", LEGS], ["handles", HANDLES], ["size", SIZE_CLASSES], ["condition", CONDITIONS], ["vibe", VIBES]];
+  const tag = (t: { ui?: boolean; name: string }) => (t.ui ? " · renders UI" : "");
   return [
     "# KleinKram for agents: documentation",
     "",
@@ -198,13 +209,26 @@ export function docsMarkdown(origin: string) {
     "",
     "## What a listing looks like",
     "",
-    "Every listing has the marketplace fields (title, description, price, location, photos) plus a `transcription` of its photo: a one-sentence `summary` and structured attributes.",
+    "Every listing has the marketplace fields (title, description, price, location, photos) plus a `transcription` of its photo: a one-sentence `summary` and structured attributes (`style`, `color_family`, `primary_color`, `material`, `finish`, `era`, `legs`, `handles`, `drawers`, `width_cm_est`, `height_cm_est`, `size_class`, `condition`, `vibe_tags`, `photo_quality`).",
     "",
-    "`" + "style, color_family, primary_color, material, finish, era, legs, handles, drawers, width_cm_est, height_cm_est, size_class, condition, vibe_tags, photo_quality" + "`",
+    "## MCP tools",
     "",
-    "## Tools",
+    `The agent-native interface: the MCP server at \`${origin}/mcp\` (or over stdio via the plugin) works on the structured database directly.`,
     "",
-    ...tools.flatMap((t) => [`### \`${t.name}\`${t.ui ? " (renders UI)" : ""}`, "", t.description, "", params(t), ""]),
+    ...tools.flatMap((t) => [`### \`${t.name}\`${tag(t)}`, "", desc(t.description), "", params(zodToJsonSchema(t.input)), ""]),
+    "## WebMCP tools",
+    "",
+    "The human website registers these on `document.modelContext` ([WebMCP](https://webmachinelearning.github.io/webmcp/)). There is one tool per control a person can use, and nothing else: an agent operates the page like a person, without a cursor, and only sees what the page shows (no photo transcriptions). Tools that belong to another page return an error saying so.",
+    "",
+    ...WEBMCP_TOOLS.flatMap((t) => [`### \`${t.name}\` · ${t.page === "any" ? "every page" : t.page === "results" ? "result list" : "listing page"}`, "", t.description, "", params(t.inputSchema), ""]),
+    "## Attribute vocabulary",
+    "",
+    "Keys have the form `group=value`, e.g. `style=mid-century` or `color=light-wood`. They are used in `prefer` / `avoid`, critique reasons and taste.md.",
+    "",
+    "| Group | Values |",
+    "|---|---|",
+    ...vocab.map(([g, vs]) => `| \`${g}\` | ${vs.map((v) => `\`${v}\``).join(" · ")} |`),
+    "",
   ].join("\n");
 }
 

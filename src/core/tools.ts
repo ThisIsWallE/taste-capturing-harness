@@ -34,7 +34,7 @@ const constraintsShape = z
   })
   .optional();
 
-const ATTRIBUTE_HELP = `Attribute keys have the form group=value. Groups/values: style=${STYLES.join("|")}; color=${COLOR_FAMILIES.join("|")}; material=${MATERIALS.join("|")}; finish=${FINISHES.join("|")}; era=${ERAS.join("|")}; legs=${LEGS.join("|")}; handles=${HANDLES.join("|")}; size=${SIZE_CLASSES.join("|")}; condition=${CONDITIONS.join("|")}; vibe=${VIBES.join("|")}.`;
+export const ATTRIBUTE_HELP = `Attribute keys have the form group=value. Groups/values: style=${STYLES.join("|")}; color=${COLOR_FAMILIES.join("|")}; material=${MATERIALS.join("|")}; finish=${FINISHES.join("|")}; era=${ERAS.join("|")}; legs=${LEGS.join("|")}; handles=${HANDLES.join("|")}; size=${SIZE_CLASSES.join("|")}; condition=${CONDITIONS.join("|")}; vibe=${VIBES.join("|")}.`;
 
 const featureKeys = z.array(z.string()).optional();
 

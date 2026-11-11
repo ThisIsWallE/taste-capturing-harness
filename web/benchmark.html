@@ -20,6 +20,17 @@
   main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
   h1 { font-size: 24px; letter-spacing: -.02em; margin: 0 0 4px; }
   .lead { color: var(--muted); margin: 0 0 16px; max-width: 75ch; }
+  .sets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sets button { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 7px 12px; font: inherit; cursor: pointer; text-align: left; color: var(--ink); }
+  .sets button small { display: block; color: var(--muted); font-size: 11.5px; }
+  .sets button.on { border-color: var(--g2); background: var(--gSoft); }
+  .sets button.on b { color: var(--g); }
+  .sets button.done small { color: var(--g); }
+  table.perset { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.perset th, table.perset td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  table.perset th:first-child, table.perset td:first-child { text-align: left; }
+  table.perset th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  table.perset tr.avg td { font-weight: 700; border-top: 2px solid var(--ink); }
   .task { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--g2); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 15px; }
   .task small { display: block; color: var(--muted); font-size: 12px; }
   .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -72,8 +83,7 @@
   /* taste + results */
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .panel h2 { margin: 0 0 6px; font-size: 17px; }
-  iframe.board { width: 100%; height: 860px; border: 1px solid var(--line); border-radius: 12px; background: #faf8f5; margin-top: 12px; }
-  table.res { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+    table.res { border-collapse: collapse; width: 100%; font-size: 13.5px; }
   table.res th, table.res td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
   table.res th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
   .q { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -85,6 +95,30 @@
   .picks .r { position: absolute; bottom: 2px; right: 2px; background: #000b; color: #fff; font-size: 10px; border-radius: 4px; padding: 0 4px; }
   .picks .r.bad { background: var(--red); }
   .tableWrap { overflow-x: auto; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 10px; margin: 4px 0 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi.hero { background: var(--ink); color: #fff; border-color: var(--ink); grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+  .kpi.hero .lbl { color: #b9c2b9; }
+  .kpi .big { font-size: 26px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: 4px; }
+  .kpi .big.good { color: var(--g); } .kpi.hero .big { color: #c8ef7d; font-size: 32px; }
+  .kpi .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi.hero .sub { color: #d5dcd5; }
+  .kpi .rows { margin-top: 8px; display: grid; gap: 3px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .kpi .rows div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; } .kpi .rows b { font-weight: 700; }
+  .kpi table.kt { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .kpi.wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 4px 24px; align-items: center; }
+  @media (max-width: 700px) { .kpi.wide { grid-template-columns: minmax(0, 1fr); } }
+  .kpi.wide .rows { margin-top: 0; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+  .kpi.wide .rows div { flex-direction: column; gap: 0; border-left: 2px solid var(--g2); padding-left: 10px; }
+  .kpi.wide .rows b { font-size: 16px; }
+  .kpi table.kt th { white-space: nowrap; text-align: right; color: var(--muted); font-weight: 600; font-size: 11px; padding: 0 0 3px 6px; }
+  .kpi table.kt td { padding: 3px 0; border-top: 1px solid var(--line); white-space: nowrap; }
+  .kpi table.kt td + td { text-align: right; padding-left: 6px; }
+  .kpi table.kt td b { font-size: 13.5px; } .kpi table.kt td span { color: var(--muted); margin-left: 4px; font-size: 11.5px; }
+  .kpi table.kt tr.base td { color: var(--muted); }
+  .kpi .heroTitle { grid-column: 1 / -1; font-size: 15px; } .kpi .heroTitle b { color: #c8ef7d; }
+  .delta { font-size: 13px; font-weight: 700; margin-left: 6px; } .delta.up { color: var(--g); } .delta.down { color: var(--red); }
   pre { background: var(--ink); color: #e9efe4; border-radius: 10px; padding: 10px 12px; overflow-x: auto; font: 12.5px/1.5 ui-monospace, Menlo, monospace; }
   .warn { background: #fff3cd; color: #6b5300; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 50; }
@@ -95,36 +129,31 @@
   <a class="logo" href="/">Klein<span>Kram</span></a><span class="badge">Benchmark</span>
   <nav class="tabs" id="tabs">
     <button data-tab="gt" class="on">1 · Ground truth</button>
-    <button data-tab="taste">2 · Taste step</button>
-    <button data-tab="results">3 · Results</button>
+    <button data-tab="results">2 · Results</button>
   </nav>
 </div></div>
 
 <main>
   <section id="gt">
     <h1>Your ground truth</h1>
-    <p class="lead">Rate every Kommode for the task below, the way you really would. Once the model has seen enough, listings it is confident you'd reject are skipped (you can review them). Then you sort your favourites by picking the better one of two. The result is your personal order, which every agent's top 3 is scored against.</p>
-    <div class="task"><small>Benchmark task</small><span id="taskText"></span></div>
+    <p class="lead">Pick a set, then rate every listing for its task, the way you really would. Rate the look and ignore the price: each task names a budget, and scoring only counts your favourites within it. Once the model has seen enough, listings it is confident you'd reject are skipped (you can review them). Then you sort your favourites by picking the better one of two. The result is your personal order, which every agent's top 3 is scored against.</p>
+    <div class="sets" id="gtSets"></div>
+    <div class="task"><small>Benchmark task · scored within the budget it names</small><span id="taskText"></span></div>
     <div class="stats" id="stats"></div>
     <div class="bar"><i id="barFill" style="width:0"></i></div>
     <div id="gtBody"></div>
   </section>
 
-  <section id="taste" hidden>
-    <h1>Taste step</h1>
-    <p class="lead">The "with taste" runs get what the taste engine learned from one short swipe session on the normal board (2 rounds are enough). Computer use and WebMCP get the learned taste as text; the MCP agent can also call <code>get_recommendations</code> on this session. Do this separately from the ground truth: it stands for the few swipes a real user would do before shopping.</p>
-    <div class="panel" id="tastePanel"></div>
-  </section>
-
   <section id="results" hidden>
     <h1>Results</h1>
-    <p class="lead">Each agent returns its top 3. Quality is nDCG@3 against your ground truth: 1.0 means it found your own top 3 in the right order, 0 means none of its picks are listings you liked. Scores are recomputed from your current ground truth, so you can keep refining it.</p>
+    <p class="lead">Each approach runs one conversation in two calls. <b>Without taste</b> is call 1: the task, answered with a top 3 and six options. Then a simulated you reacts to 5 of the 6 options from your ground truth (❤ / 👍 / 👎; which 5 varies per run). <b>With taste</b> is call 2 on top: the agent continues with that feedback (MCP: through the taste engine) and answers with a new top 3. Its time, cost and tokens are <i>both calls summed</i>. Quality is nDCG@3 against your ground truth within the budget the task names: 1.0 means your own top 3 within budget, in the right order. Scores are recomputed from your current ground truth. "All sets" weighs every set the same.</p>
+    <div class="sets" id="resSets"></div>
     <div id="resBody"></div>
     <div class="panel">
       <h2>Run the benchmark</h2>
-      <p class="meta">3 approaches × with/without taste, same model. Needs an Anthropic API key in your shell.</p>
-      <pre>ANTHROPIC_API_KEY=… npm run bench:web                 # 1 trial per cell
-npm run bench:web -- --trials 3 --modes mcp,webmcp,cu</pre>
+      <p class="meta">3 approaches, each call 1 → feedback → call 2, same model. Needs your ground truth and an Anthropic API key in your shell.</p>
+      <pre>ANTHROPIC_API_KEY=… npm run bench:web                 # 1 trial per approach
+npm run bench:web -- --trials 3 --modes mcp,webmcp,cu   # average over 3 runs</pre>
     </div>
   </section>
 </main>
@@ -143,17 +172,25 @@ let tab = "gt";
 function show(t) {
   tab = t;
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
-  for (const id of ["gt", "taste", "results"]) $("#" + id).hidden = id !== t;
+  for (const id of ["gt", "results"]) $("#" + id).hidden = id !== t;
   if (location.hash.slice(1) !== t) history.replaceState(null, "", "#" + t);
-  ({ gt: renderGT, taste: renderTaste, results: renderResults })[t]();
+  ({ gt: renderGT, results: renderResults })[t]();
 }
 document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
 
 // ---------------- ground truth ----------------
 let S = null, busy = false;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let gtSet = store.get("gtSet") || "kommode";
+async function renderSetPicker() {
+  const sets = await api("/api/gt/sets");
+  $("#gtSets").innerHTML = sets.map((x) => `<button type="button" data-set="${x.key}" class="${x.key === gtSet ? "on" : ""} ${x.done ? "done" : ""}"><b>${esc(x.label)}</b><small>${x.done ? `✓ done · ${x.ranked} ranked` : `${x.swiped + x.auto_skipped}/${x.total} rated${x.ranked ? ` · ${x.ranked} ranked` : ""}`}</small></button>`).join("");
+  $("#gtSets").querySelectorAll("button").forEach((b) => (b.onclick = () => { gtSet = b.dataset.set; store.set("gtSet", gtSet); renderGT(); }));
+}
 const cardHtml = (c) => `<div class="card">${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}<div class="body"><div class="p">${esc(c.price)}</div><div class="t">${esc(c.title)}</div><div class="m">${esc(c.location)}</div><div class="d">${esc(c.description)}</div></div></div>`;
 async function renderGT() {
-  S = await api("/api/gt");
+  renderSetPicker();
+  S = await api("/api/gt?set=" + encodeURIComponent(gtSet));
   $("#taskText").textContent = S.task;
   const p = S.progress;
   $("#stats").innerHTML = [
@@ -180,22 +217,23 @@ async function renderGT() {
 async function renderRanking(body) {
   const cards = await Promise.all(S.ranking.map(card));
   const skipped = await Promise.all(S.auto_skipped.map(card));
-  body.innerHTML = `<div class="panel"><h2>Done: ${S.ranking.length} listings in your order</h2><p class="meta">Everything you rated 👎 or that was auto-skipped counts as not relevant. Go to <a href="#results" id="toRes">Results</a> once you've run the benchmark.</p>
-    <div class="rank">${cards.map((c, i) => `<div class="rk"><span class="n">${i + 1}</span>${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}<div class="c"><b>${esc(c.title)}</b>${esc(c.price)}</div></div>`).join("")}</div>
+  body.innerHTML = `<div class="panel"><h2>${esc(S.label)} done: ${S.ranking.length} listings in your order</h2><p class="meta">Everything you rated 👎 or that was auto-skipped counts as not relevant. Go to <a href="#results" id="toRes">Results</a> once you've run the benchmark.</p>
+    <p class="meta">Numbers are places within the ${S.budget} € budget; greyed-out favourites are over budget (or have no price) and don't count for this task.</p>
+    <div class="rank">${cards.map((c, i) => { const k = S.in_budget.indexOf(S.ranking[i]); return `<div class="rk" ${k < 0 ? 'style="opacity:.45"' : ""}><span class="n">${k < 0 ? "€" : k + 1}</span>${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}<div class="c"><b>${esc(c.title)}</b>${esc(c.price)}${k < 0 ? " · over budget" : ""}</div></div>`; }).join("")}</div>
     ${skipped.length ? `<details><summary>Auto-skipped: ${skipped.length} listings (review)</summary><div class="skipped">${skipped.map((c) => `<div class="s">${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}<div>${esc(c.title)}<br><button class="btn ghost small" data-restore="${esc(c.id)}">Rate it</button></div></div>`).join("")}</div></details>` : ""}
     <div style="margin-top:16px"><button class="btn ghost small" id="gtReset">Start over</button></div></div>`;
-  body.querySelectorAll("[data-restore]").forEach((b) => (b.onclick = async () => { await api("/api/gt/restore", { listing_id: b.dataset.restore }); renderGT(); }));
+  body.querySelectorAll("[data-restore]").forEach((b) => (b.onclick = async () => { await api("/api/gt/restore", { set: gtSet, listing_id: b.dataset.restore }); renderGT(); }));
   $("#toRes").onclick = (e) => { e.preventDefault(); show("results"); };
-  $("#gtReset").onclick = async () => { if (!confirm("Delete all ratings and comparisons and start over?")) return; await api("/api/gt/reset", {}); cardCache.clear(); renderGT(); };
+  $("#gtReset").onclick = async () => { if (!confirm(`Delete all ratings and comparisons for "${S.label}" and start over?`)) return; await api("/api/gt/reset", { set: gtSet }); cardCache.clear(); renderGT(); };
 }
 async function doSwipe(signal) {
   if (busy || S?.phase !== "swipe") return; busy = true;
-  try { await api("/api/gt/swipe", { listing_id: S.card, signal }); await renderGT(); } catch (e) { toast(e.message); } finally { busy = false; }
+  try { await api("/api/gt/swipe", { set: gtSet, listing_id: S.card, signal }); await renderGT(); } catch (e) { toast(e.message); } finally { busy = false; }
 }
 async function doCompare(which) {
   if (busy || S?.phase !== "compare") return; busy = true;
   const winner = which === "a" ? S.pair.a : S.pair.b, loser = which === "a" ? S.pair.b : S.pair.a;
-  try { await api("/api/gt/compare", { winner, loser }); await renderGT(); } catch (e) { toast(e.message); } finally { busy = false; }
+  try { await api("/api/gt/compare", { set: gtSet, winner, loser }); await renderGT(); } catch (e) { toast(e.message); } finally { busy = false; }
 }
 addEventListener("keydown", (e) => {
   if (tab !== "gt" || e.target.closest("input, textarea")) return;
@@ -203,47 +241,104 @@ addEventListener("keydown", (e) => {
   if (S?.phase === "compare") { const m = { ArrowLeft: "a", ArrowRight: "b" }[e.key]; if (m) { e.preventDefault(); doCompare(m); } }
 });
 
-// ---------------- taste step ----------------
-async function renderTaste() {
-  const t = await api("/api/benchmark/taste");
-  const panel = $("#tastePanel");
-  if (!t.session_id) {
-    panel.innerHTML = `<h2>No taste session yet</h2><p class="meta">Starts a fresh board for "Kommode" that ignores your long-term taste profile.</p><button class="btn" id="startTaste">Start taste session</button>`;
-  } else {
-    panel.innerHTML = `<h2>Taste session ${esc(t.session_id)} · ${t.reactions} reactions</h2>
-      <p>${t.text ? esc(t.text) : '<span class="meta">Nothing learned yet: swipe a few cards below.</span>'}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="refreshTaste">Refresh what was learned</button><button class="btn ghost small" id="startTaste">Start a new session</button></div>
-      <iframe class="board" src="/board?standalone=1&session=${encodeURIComponent(t.session_id)}" title="Taste board"></iframe>`;
-    $("#refreshTaste").onclick = renderTaste;
-  }
-  $("#startTaste").onclick = async () => { await api("/api/benchmark/taste", {}); renderTaste(); };
-}
-
 // ---------------- results ----------------
 const MODES = [["cu", "Computer use", "screenshots + mouse & keyboard"], ["webmcp", "Browser + WebMCP", "the website's own tools"], ["mcp", "Agent-native DB + MCP", "structured database"]];
+let resSet = "all";
 async function renderResults() {
-  const [r, g] = await Promise.all([api("/api/benchmark/results"), api("/api/gt")]);
+  const [raw, sets] = await Promise.all([api("/api/benchmark/results"), api("/api/gt/sets")]);
+  const label = (k) => sets.find((x) => x.key === k)?.label ?? k;
+  const present = sets.filter((x) => raw.runs.some((r) => r.set === x.key));
+  if (resSet !== "all" && !present.some((x) => x.key === resSet)) resSet = "all";
+  $("#resSets").innerHTML = present.length > 1 || resSet !== "all" ? [`<button type="button" data-set="all" class="${resSet === "all" ? "on" : ""}"><b>All sets</b><small>average of ${present.length}</small></button>`,
+    ...present.map((x) => `<button type="button" data-set="${x.key}" class="${resSet === x.key ? "on" : ""}"><b>${esc(x.label)}</b><small>${x.ranked} ranked</small></button>`)].join("") : "";
+  $("#resSets").querySelectorAll("button").forEach((b) => (b.onclick = () => { resSet = b.dataset.set; renderResults(); }));
+  // "All sets": every set weighs the same, so each approach's numbers are the mean of its per-set means.
+  const r = { ...raw, runs: resSet === "all" ? raw.runs : raw.runs.filter((x) => x.set === resSet) };
   const body = $("#resBody");
-  const warn = g.phase !== "done" ? `<div class="warn">Your ground truth isn't finished (${g.progress.swiped} rated, ${g.progress.remaining} left). Scores below only count what you've ranked so far.</div>` : "";
+  const unfinished = sets.filter((x) => (resSet === "all" ? present.some((p) => p.key === x.key) : x.key === resSet) && !x.done);
+  const warn = unfinished.length ? `<div class="warn">Ground truth not finished for ${unfinished.map((x) => `${esc(x.label)} (${x.swiped + x.auto_skipped}/${x.total} rated)`).join(", ")}. Scores only count what you've ranked so far.</div>` : "";
   if (!r.file) { body.innerHTML = warn + `<div class="panel"><h2>No benchmark run yet</h2><p class="meta">Run the command below, then reload this tab.</p></div>`; return; }
+  // ---- aggregates per approach (and taste setting); computer use is the baseline ----
+  const tokens = (x) => x.tokens.input + x.tokens.cache_write + x.tokens.cache_read + x.tokens.output;
+  const agg = (mode, taste) => {
+    const runs = r.runs.filter((x) => x.mode === mode && (taste === undefined || x.taste === taste));
+    if (!runs.length) return null;
+    const bySet = [...new Set(runs.map((x) => x.set))].map((k) => runs.filter((x) => x.set === k));
+    const avg = (f) => bySet.reduce((a, rs) => a + rs.reduce((b, x) => b + (f(x) ?? 0), 0) / rs.length, 0) / bySet.length;
+    return { n: runs.length, seconds: avg((x) => x.seconds), usd: avg((x) => x.usd), tokens: avg(tokens), q: avg((x) => x.score.ndcg3) };
+  };
+  const times = (base, v) => (base && v ? base / v : null);
+  const fmtX = (x) => (x == null ? "–" : x >= 10 ? `${Math.round(x)}×` : `${x.toFixed(1)}×`);
+  const pctLess = (base, v) => (base && v != null ? `−${Math.round((1 - v / base) * 100)}%` : "");
+  const signed = (d, digits = 2) => (d == null ? "–" : `${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(digits)}`);
+  const kpis = (() => {
+    const cu = agg("cu"), wm = agg("webmcp"), mc = agg("mcp");
+    if (!cu || (!wm && !mc)) return "";
+    const effTile = (label, key, verb, unit) => {
+      const cols = [false, true].filter((t) => agg("cu", t));
+      const rows = [["Browser + WebMCP", "webmcp"], ["Agent-native DB + MCP", "mcp"]].filter(([, m]) => cols.some((t) => agg(m, t)));
+      const ratio = (m, t) => { const c = agg("cu", t), a = agg(m, t); return c && a ? times(c[key], a[key]) : null; };
+      const range = (m) => { const xs = cols.map((t) => ratio(m, t)).filter((x) => x != null).sort((x, y) => x - y); return !xs.length ? "–" : xs.length === 1 || fmtX(xs[0]) === fmtX(xs[xs.length - 1]) ? fmtX(xs[0]) : `${fmtX(xs[0]).replace("×", "")}–${fmtX(xs[xs.length - 1])}`; };
+      const head = cols.map((t) => `<th>${t ? "with taste" : "without"}</th>`).join("");
+      const cell = (m, t) => { const x = ratio(m, t), c = agg("cu", t), a = agg(m, t); return `<td><b>${fmtX(x)}</b><span>${c && a ? pctLess(c[key], a[key]) : ""}</span></td>`; };
+      return `<div class="kpi"><div class="lbl">${label} vs computer use</div>
+        <div class="big good">${range("mcp")} ${verb}</div><div class="sub">with DB + MCP · with WebMCP: ${range("webmcp")}</div>
+        <table class="kt"><thead><tr><th></th>${head}</tr></thead><tbody>
+        ${rows.map(([n, m]) => `<tr><td>${n.replace("Agent-native DB + MCP", "DB + MCP").replace("Browser + WebMCP", "WebMCP")}</td>${cols.map((t) => cell(m, t)).join("")}</tr>`).join("")}
+        <tr class="base"><td>Computer use</td>${cols.map((t) => `<td>${unit(agg("cu", t)[key])}</td>`).join("")}</tr>
+        </tbody></table></div>`;
+    };
+    const qRows = MODES.map(([m, label]) => [label, agg(m, false), agg(m, true)]).filter(([, a, b]) => a && b);
+    const meanOff = qRows.length ? qRows.reduce((t, [, a]) => t + a.q, 0) / qRows.length : null;
+    const meanOn = qRows.length ? qRows.reduce((t, [, , b]) => t + b.q, 0) / qRows.length : null;
+    const qTile = qRows.length ? `<div class="kpi wide"><div><div class="lbl">Taste feedback: quality gain</div>
+      <div class="big good">${signed(meanOn - meanOff)} nDCG@3</div><div class="sub">mean of the three approaches: ${meanOff.toFixed(2)} → ${meanOn.toFixed(2)}${meanOff > 0 ? ` (${fmtX(meanOn / meanOff)})` : ""}</div></div>
+      <div class="rows">${qRows.map(([n, a, b]) => `<div><span>${n}</span><b>${a.q.toFixed(2)} → ${b.q.toFixed(2)} <span class="delta ${b.q - a.q >= 0 ? "up" : "down"}">${signed(b.q - a.q)}</span></b></div>`).join("")}</div></div>` : "";
+    // headline: the agent-native setup with taste against plain computer use
+    const base = agg("cu", false), top = agg("mcp", true) ?? agg("webmcp", true);
+    const hero = base && top ? `<div class="kpi hero"><div class="heroTitle"><b>${agg("mcp", true) ? "Agent-native DB + MCP" : "Browser + WebMCP"} with taste feedback</b> (call 1 + feedback + call 2) vs computer use without taste (today's status quo)</div>
+      <div><div class="lbl">Result quality</div><div class="big">${base.q > 0 ? fmtX(top.q / base.q) : signed(top.q - base.q)}</div><div class="sub">nDCG@3 ${base.q.toFixed(2)} → ${top.q.toFixed(2)}</div></div>
+      <div><div class="lbl">Faster</div><div class="big">${fmtX(times(base.seconds, top.seconds))}</div><div class="sub">${base.seconds.toFixed(0)} s → ${top.seconds.toFixed(1)} s</div></div>
+      <div><div class="lbl">Cheaper</div><div class="big">${fmtX(times(base.usd, top.usd))}</div><div class="sub">$${base.usd.toFixed(3)} → $${top.usd.toFixed(4)} per task</div></div>
+      <div><div class="lbl">Fewer tokens</div><div class="big">${fmtX(times(base.tokens, top.tokens))}</div><div class="sub">${Math.round(base.tokens).toLocaleString("en")} → ${Math.round(top.tokens).toLocaleString("en")}</div></div></div>` : "";
+    return `<div class="kpis">${hero}
+      ${effTile("Speed", "seconds", "faster", (v) => `${v.toFixed(0)} s`)}
+      ${effTile("Cost", "usd", "cheaper", (v) => `$${v.toFixed(3)}`)}
+      ${effTile("Tokens", "tokens", "fewer", (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${Math.round(v / 1000)}k`))}
+      ${qTile}</div>
+      <p class="meta" style="margin:-4px 0 14px">The dark panel compares one pair: the best setup against today's status quo. The tiles compare like for like: each approach against computer use in the <i>same</i> setting (computer use = 1×). "With taste" always includes call 1, so it costs more time and tokens than "without". With several trials, every number is the average per task. Tokens include cached input, which is billed at a tenth of the price, so tokens fall faster than cost.</p>`;
+  })();
   const cell = (mode, taste) => {
     const runs = r.runs.filter((x) => x.mode === mode && x.taste === taste);
     if (!runs.length) return `<td class="meta">not run</td>`;
     const avg = (f) => runs.reduce((a, x) => a + (f(x) ?? 0), 0) / runs.length;
     const q = avg((x) => x.score.ndcg3);
-    const best = runs[0];
-    return `<td><div class="q">${q.toFixed(2)} <small>nDCG@3</small></div>
+    const off = taste ? agg(mode, false) : null;
+    const d = off ? q - off.q : null;
+    return `<td><div class="q">${q.toFixed(2)} <small>nDCG@3</small>${d != null ? `<span class="delta ${d >= 0 ? "up" : "down"}">${signed(d)}</span>` : ""}</div>
       <div class="meta">${avg((x) => x.seconds).toFixed(0)} s · $${avg((x) => x.usd).toFixed(3)} · ${avg((x) => x.tool_calls).toFixed(0)} tool calls · ${avg((x) => x.score.in_top10).toFixed(1)}/3 in your top 10${runs.length > 1 ? ` · ${runs.length} trials` : ""}</div>
-      ${runs.map((x) => `<div class="picks">${x.cards.map((c, i) => { const s = x.score.picks[i]; return `<div class="pk" title="${esc(c.title)}">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<img alt="">`}<span class="r ${s?.rank ? "" : "bad"}">${s?.rank ? "#" + s.rank : "✗"}</span></div>`; }).join("") || '<span class="meta">no valid picks</span>'}</div>`).join("")}</td>`;
+      ${runs.map((x) => `<div class="picks">${x.cards.map((c, i) => { const s = x.score.picks[i]; return `<div class="pk" title="${esc(c.title)}">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<img alt="">`}<span class="r ${s?.rank ? "" : "bad"}" title="${esc(s?.verdict ?? "")}">${s?.rank ? "#" + s.rank : s?.verdict === "over budget" ? "€✗" : "✗"}</span></div>`; }).join("") || '<span class="meta">no valid picks</span>'}</div>
+        ${x.calls ? `<div class="meta">call 1: ${x.calls[0].seconds.toFixed(0)} s · $${x.calls[0].usd.toFixed(4)} &nbsp;+&nbsp; call 2: ${x.calls[1].seconds.toFixed(0)} s · $${x.calls[1].usd.toFixed(4)}</div>` : ""}
+        ${x.reactions ? `<div class="meta">feedback: ${x.reactions.map((f) => `<span title="${esc(f.title)}">${{ love: "❤", like: "👍", dislike: "👎" }[f.signal]}</span>`).join(" ")}</div>` : ""}`).join("")}</td>`;
   };
-  body.innerHTML = warn + `<div class="panel"><h2>${esc(r.file)}</h2><p class="meta">Model ${esc(r.model)} · task: ${esc(r.task)}</p>
-    <div class="tableWrap"><table class="res"><thead><tr><th>Approach</th><th>Without taste</th><th>With taste step</th></tr></thead><tbody>
+  const perSet = resSet === "all" && present.length > 1 ? (() => {
+    const q = (k, m, t) => { const rs = raw.runs.filter((x) => x.set === k && x.mode === m && x.taste === t); return rs.length ? rs.reduce((a, x) => a + (x.score.ndcg3 ?? 0), 0) / rs.length : null; };
+    const f = (v) => (v == null ? "–" : v.toFixed(2));
+    const cols = MODES.flatMap(([m]) => [[m, false], [m, true]]);
+    const mean = (m, t) => { const vs = present.map((x) => q(x.key, m, t)).filter((v) => v != null); return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null; };
+    return `<div class="panel"><h2>Result quality per set</h2><p class="meta">nDCG@3 · without taste → with taste feedback. Click a set above for its details.</p><div class="tableWrap"><table class="perset">
+      <thead><tr><th>Set</th>${MODES.map(([, l]) => `<th colspan="2">${l}</th>`).join("")}</tr><tr><th></th>${cols.map(([, t]) => `<th>${t ? "with taste" : "without"}</th>`).join("")}</tr></thead>
+      <tbody>${present.map((x) => `<tr><td>${esc(x.label)}</td>${cols.map(([m, t]) => `<td>${f(q(x.key, m, t))}</td>`).join("")}</tr>`).join("")}
+      <tr class="avg"><td>Average</td>${cols.map(([m, t]) => `<td>${f(mean(m, t))}</td>`).join("")}</tr></tbody></table></div></div>`;
+  })() : "";
+  body.innerHTML = warn + kpis + perSet + `<div class="panel"><h2>${esc(r.file)}${resSet === "all" ? (present.length > 1 ? " · all sets" : "") : ` · ${esc(label(resSet))}`}</h2><p class="meta">Model ${esc(r.model)} · ${resSet === "all" && present.length > 1 ? `tasks: ${present.map((x) => `${esc(x.label)}: „${esc(x.task)}“`).join(" · ")}` : `task: ${esc(sets.find((x) => x.key === (resSet === "all" ? present[0]?.key : resSet))?.task ?? r.task)}`}</p>
+    <div class="tableWrap"><table class="res"><thead><tr><th>Approach</th><th>Without taste <span class="meta">(call 1)</span></th><th>With taste feedback <span class="meta">(call 1 + 2)</span></th></tr></thead><tbody>
     ${MODES.map(([m, label, sub]) => `<tr><td><b>${label}</b><div class="meta">${sub}</div></td>${cell(m, false)}${cell(m, true)}</tr>`).join("")}
     </tbody></table></div>
-    <p class="meta">Badges show each pick's place in your order (#1 = your favourite); ✗ = a listing you didn't like or didn't rate. Time and cost are per run (Claude API list prices).</p></div>`;
+    <p class="meta">Badges show each pick's place in your order within the task's budget (#1 = your favourite); ✗ = a listing you didn't like or didn't rate; €✗ = over budget. Time and cost are per task (Claude API list prices); "with taste" includes both calls. The simulated feedback is listed under each "with taste" result.</p></div>`;
 }
 
-const fromHash = () => (["gt", "taste", "results"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "gt");
+const fromHash = () => (["gt", "results"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "gt");
 addEventListener("hashchange", () => { if (fromHash() !== tab) show(fromHash()); });
 show(fromHash());
 </script>

@@ -1,21 +1,33 @@
 /**
- * Live benchmark: the same shopping task, done three ways by the same Claude model, each with and without the taste step.
+ * Live benchmark: the same shopping task, done three ways by the same Claude model, without and with taste feedback.
  *
  *   approaches: 1. computer use    - screenshots of the human website + mouse/keyboard (computer_toolset_20260801)
  *               2. WebMCP          - the tools the same website registers on document.modelContext
  *               3. MCP             - the agent-native MCP server over the structured database (stdio)
- *   taste step: off - just the task
- *               on  - plus what the taste engine learned from one short board session (set up on /benchmark → Taste step);
- *                     approaches 1-2 get it as text, the MCP agent can also call get_recommendations on that session
  *
- *   ANTHROPIC_API_KEY=... npm run bench:web                                  # 3 approaches × 2, 1 trial each
- *   npm run bench:web -- --modes webmcp,mcp --taste on --trials 3 --model claude-haiku-5-5
+ *   per approach and trial, one conversation in two calls:
+ *     call 1  the task. The agent answers with its TOP3 and six OPTIONS to show the user.
+ *             → the "without taste" result (time, cost and TOP3 of call 1)
+ *     input   a simulated user reacts to 5 of the 6 options (random which 5), from the ground truth:
+ *             ❤ for listings in the top third of the user's order within budget, 👍 for other liked ones within budget,
+ *             👎 for everything else (not liked, over the task's budget, or no stated price).
+ *             MCP: the reactions go into the taste engine (as if swiped on the board) and the agent gets get_recommendations.
+ *             Computer use / WebMCP: the reactions arrive as a chat message; the agent keeps working on the same page.
+ *     call 2  the agent continues and answers with a new TOP3.
+ *             → the "with taste" result (time, cost and tokens of call 1 + call 2, TOP3 of call 2)
  *
- * Every run ends with a top 3, scored against the user's ground truth (/benchmark → Ground truth): nDCG@3,
- * picks in the user's top 10, rank of the best pick. Writes eval/results/taste-benchmark-<timestamp>.json
- * (shown on /benchmark → Results) and prepends a table to eval/web-benchmark.md.
+ *   Runs every benchmark set that has a ground truth (Kommode, Lampe, Couch- & Beistelltisch, Teppich; see
+ *   src/benchmark/groundtruth.ts), each with its own task.
+ *
+ *   ANTHROPIC_API_KEY=... npm run bench:web                                  # all sets × 3 approaches, 1 trial each
+ *   npm run bench:web -- --sets kommode,lampe --modes webmcp,mcp --trials 3 --model claude-haiku-5-5 --seed 7
+ *
+ * Every TOP3 is scored against the user's ground truth (/benchmark → Ground truth): nDCG@3, picks in the user's
+ * top 10, rank of the best pick. Writes eval/results/taste-benchmark-<timestamp>.json (shown on /benchmark → Results)
+ * and prepends a table to eval/web-benchmark.md.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AddressInfo } from "node:net";
@@ -24,19 +36,18 @@ import puppeteer, { type Browser, type KeyInput, type Page } from "puppeteer-cor
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { createApp } from "../src/web/server.ts";
-import { allListings } from "../src/core/db.ts";
-import { GT_TASK, scorePicks, state as gtStatus } from "../src/benchmark/groundtruth.ts";
-import { loadConfig, tasteSummary } from "../src/benchmark/lab.ts";
+import { allListings, getListing } from "../src/core/db.ts";
+import { BENCH_SETS, benchSet, loadGT, ranking, scorePicks, withinBudget, type BenchSet } from "../src/benchmark/groundtruth.ts";
 import { ROOT } from "../src/core/store.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const arg = (k: string, d: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const MODES = arg("--modes", "cu,webmcp,mcp").split(",") as Mode[];
-const TASTES = arg("--taste", "off,on").split(",").map((t) => t === "on");
 const TRIALS = Number(arg("--trials", "1"));
 const MODEL = arg("--model", "claude-haiku-5-5");
 const MAX_STEPS = Number(arg("--max-steps", "40"));
+const OPTIONS_SHOWN = 6, REACTIONS = 5;
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const VIEW = { width: 1280, height: 800 };
 // Estimated USD per 1M tokens (Claude Haiku 5.5, prompts <= 100K tokens). Cache writes 1.25x, cache reads 0.1x of input.
@@ -45,44 +56,65 @@ const PRICE: Record<string, { in: number; out: number }> = { "claude-haiku-5-5":
 type Mode = "cu" | "webmcp" | "mcp";
 const MODE_LABEL: Record<Mode, string> = { cu: "Computer use (screenshots)", webmcp: "Browser + WebMCP tools", mcp: "Agent-native DB + MCP" };
 
-const TASK = `${GT_TASK} Schau dir die Angebote auf KleinKram an und such mir die drei besten heraus. Antworte am Ende mit genau einer Zeile im Format "TOP3: <id>, <id>, <id>" (beste zuerst; die Listing-ID, auf der Anzeigenseite als Anzeigen-ID zu sehen).`;
+// Seeded randomness for which options the simulated user reacts to (random per run unless --seed is given).
+let seed = Number(arg("--seed", String(Math.floor(Math.random() * 2 ** 31))));
+const SEED = seed;
+const rand = () => { seed = (seed * 1664525 + 1013904223) % 2 ** 32; return seed / 2 ** 32; };
+
+const taskFor = (b: BenchSet) =>
+  `${b.task} Schau dir die Angebote auf KleinKram an und such mir die besten heraus. ` +
+  `Antworte am Ende mit genau zwei Zeilen: "TOP3: <id>, <id>, <id>" (deine drei besten, beste zuerst) und ` +
+  `"OPTIONS: <id>, <id>, <id>, <id>, <id>, <id>" (sechs Vorschläge, die ich bewerten kann, die TOP3 eingeschlossen). ` +
+  `Die IDs sind die Listing-IDs (auf der Anzeigenseite als Anzeigen-ID zu sehen).`;
 
 const SYSTEM: Record<Mode, string> = {
-  cu: "You operate a web browser with the computer tools. The screen shows only the KleinKram website (a second-hand marketplace in Munich); there is no address bar or other app. Act autonomously: do not ask the user questions.",
-  webmcp: "You operate the KleinKram website (a second-hand marketplace in Munich) that is open in a browser, through the tools the page exposes via WebMCP. Act autonomously: do not ask the user questions.",
-  mcp: "You shop on KleinKram (a second-hand marketplace in Munich) through its MCP tools. Act autonomously: do not ask the user questions.",
+  cu: "You operate a web browser with the computer tools. The screen shows only the KleinKram website (a second-hand marketplace in Munich); there is no address bar or other app. Act autonomously within a turn: do not ask the user questions.",
+  webmcp: "You operate the KleinKram website (a second-hand marketplace in Munich) that is open in a browser, through the tools the page exposes via WebMCP. Act autonomously within a turn: do not ask the user questions.",
+  mcp: "You shop on KleinKram (a second-hand marketplace in Munich) through its MCP tools. Act autonomously within a turn: do not ask the user questions.",
 };
 
-function taskFor(mode: Mode, taste: boolean): string {
-  if (!taste) return TASK;
-  const sid = loadConfig().taste_session_id!;
-  const t = tasteSummary(sid);
-  const learned = `Was ich über deinen Geschmack weiß (aus einer kurzen Swipe-Session, ${t.reactions} Reaktionen): ${t.text}`;
-  return mode === "mcp"
-    ? `${TASK}\n\n${learned}\nDie Swipe-Session hat die session_id "${sid}"; get_recommendations rankt Angebote nach diesem gelernten Geschmack.`
-    : `${TASK}\n\n${learned}`;
+/** Listing ids from one answer line ("TOP3:" / "OPTIONS:"); TOP3 falls back to any id in the answer. */
+function parseIds(answer: string, label: "TOP3" | "OPTIONS", max: number): string[] {
+  const line = answer.match(new RegExp(`${label}:([^\\n]*)`, "i"))?.[1] ?? (label === "TOP3" ? answer : "");
+  const ids = [...line.matchAll(/(?:ka-)?(\d{9,11})/g)].map((m) => `ka-${m[1]}`);
+  return [...new Set(ids)].filter((id) => allListings().some((l) => l.id === id)).slice(0, max);
 }
 
-/** Listing ids from the final answer: the TOP3 line if present, else anything that looks like an id. */
-function parsePicks(answer: string): string[] {
-  const line = answer.match(/TOP3:([^\n]*)/i)?.[1] ?? answer;
-  const ids = [...line.matchAll(/(?:ka-)?(\d{9,11})/g)].map((m) => `ka-${m[1]}`);
-  return [...new Set(ids)].filter((id) => allListings().some((l) => l.id === id)).slice(0, 3);
+// ---------------- simulated user: reacts like the ground truth says ----------------
+type Signal = "love" | "like" | "dislike";
+interface Reaction { listing_id: string; signal: Signal; title: string }
+function simulateReactions(options: string[], set: string): Reaction[] {
+  // The user's order within the task's budget: something over budget gets a 👎, however nice it looks.
+  const R = ranking(loadGT(set)).filter((id) => withinBudget(id, set));
+  const pool = [...options];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, REACTIONS).map((id) => {
+    const r = R.indexOf(id);
+    const signal: Signal = r < 0 ? "dislike" : r < Math.ceil(R.length / 3) ? "love" : "like";
+    return { listing_id: id, signal, title: getListing(id)?.title ?? id };
+  });
 }
+const ICON: Record<Signal, string> = { love: "❤", like: "👍", dislike: "👎" };
+const feedbackMessage = (rs: Reaction[], extra = "") =>
+  `Danke! Mein Feedback zu deinen Vorschlägen:\n${rs.map((r) => `${ICON[r.signal]} ${r.listing_id} „${r.title}“`).join("\n")}\n` +
+  `${extra}Berücksichtige das, schau gern nach weiteren Angeboten, und antworte am Ende wieder mit einer Zeile "TOP3: <id>, <id>, <id>".`;
 
 // ---------------- shared agent loop ----------------
 const client = new Anthropic();
 
-interface Run {
-  mode: Mode; taste: boolean; trial: number; model: string; picks: string[]; answer: string;
+interface Metrics {
   seconds: number; api_calls: number; tool_calls: number; screenshots: number;
-  tokens: { input: number; output: number; cache_write: number; cache_read: number }; usd: number; stopped: string; trace: string[];
+  tokens: { input: number; output: number; cache_write: number; cache_read: number }; usd: number; stopped: string; answer: string; trace: string[];
+}
+interface Run extends Metrics {
+  set: string; mode: Mode; taste: boolean; trial: number; model: string; picks: string[];
+  options?: string[]; reactions?: Reaction[]; calls?: { call: number; seconds: number; usd: number; tool_calls: number; tokens: number }[];
 }
 
 type Executor = (block: Anthropic.ToolUseBlock) => Promise<Anthropic.ToolResultBlockParam>;
 
-async function agentLoop(mode: Mode, taste: boolean, trial: number, tools: unknown[], execute: Executor): Promise<Omit<Run, "picks">> {
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: taskFor(mode, taste) }];
+/** Runs the agent until it stops calling tools. Appends to `messages`, so a later call continues the same conversation. */
+async function agentLoop(mode: Mode, messages: Anthropic.MessageParam[], tools: unknown[], execute: Executor): Promise<Metrics> {
   const tokens = { input: 0, output: 0, cache_write: 0, cache_read: 0 };
   const trace: string[] = [];
   let api = 0, toolCalls = 0, screenshots = 0, answer = "", stopped = "max_steps";
@@ -125,7 +157,16 @@ async function agentLoop(mode: Mode, taste: boolean, trial: number, tools: unkno
   }
   const p = PRICE[MODEL] ?? PRICE["claude-haiku-5-5"];
   const usd = (tokens.input * p.in + tokens.cache_write * p.in * 1.25 + tokens.cache_read * p.in * 0.1 + tokens.output * p.out) / 1e6;
-  return { mode, taste, trial, model: MODEL, answer: answer.slice(0, 1500), seconds: +((performance.now() - t0) / 1000).toFixed(1), api_calls: api, tool_calls: toolCalls, screenshots, tokens, usd: +usd.toFixed(4), stopped, trace };
+  return { answer: answer.slice(0, 1500), seconds: +((performance.now() - t0) / 1000).toFixed(1), api_calls: api, tool_calls: toolCalls, screenshots, tokens, usd: +usd.toFixed(5), stopped, trace };
+}
+
+const totalTokens = (m: Metrics) => m.tokens.input + m.tokens.cache_write + m.tokens.cache_read + m.tokens.output;
+function sum(a: Metrics, b: Metrics): Metrics {
+  return {
+    seconds: +(a.seconds + b.seconds).toFixed(1), api_calls: a.api_calls + b.api_calls, tool_calls: a.tool_calls + b.tool_calls, screenshots: a.screenshots + b.screenshots,
+    tokens: { input: a.tokens.input + b.tokens.input, output: a.tokens.output + b.tokens.output, cache_write: a.tokens.cache_write + b.tokens.cache_write, cache_read: a.tokens.cache_read + b.tokens.cache_read },
+    usd: +(a.usd + b.usd).toFixed(5), stopped: b.stopped, answer: b.answer, trace: [...a.trace, "── user feedback ──", ...b.trace],
+  };
 }
 
 /** Computer-toolset results must echo toolset_name; custom tool results must not carry it. */
@@ -224,55 +265,103 @@ function webmcpExecutor(page: Page, origin: string): Executor {
 }
 
 // ---------------- mode 3: MCP ----------------
-const MCP_TOOLS = new Set(["search_listings", "get_listing", "list_attributes"]);
-const MCP_TASTE_TOOLS = new Set([...MCP_TOOLS, "get_recommendations"]);
-async function mcpClient(taste: boolean) {
+const MCP_TASTE_TOOLS = new Set(["search_listings", "get_listing", "list_attributes", "get_recommendations"]);
+// The benchmark's MCP server gets an empty long-term profile, so the taste engine only knows this run's reactions.
+const BENCH_PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), "taste-bench-profile-"));
+async function mcpClient() {
   const c = new Client({ name: "web-benchmark", version: "0.1.0" });
-  await c.connect(new StdioClientTransport({ command: path.join(ROOT, "node_modules", ".bin", "tsx"), args: [path.join(ROOT, "src", "mcp", "stdio.ts")], env: { ...process.env, TASTE_NO_WEB: "1" } as Record<string, string>, stderr: "ignore" }));
-  const allowed = taste ? MCP_TASTE_TOOLS : MCP_TOOLS;
-  const tools = (await c.listTools()).tools.filter((t) => allowed.has(t.name)).map((t) => ({ name: t.name, description: t.description ?? "", input_schema: t.inputSchema }));
+  await c.connect(new StdioClientTransport({ command: path.join(ROOT, "node_modules", ".bin", "tsx"), args: [path.join(ROOT, "src", "mcp", "stdio.ts")], env: { ...process.env, TASTE_NO_WEB: "1", TASTE_PROFILE_DIR: BENCH_PROFILE } as Record<string, string>, stderr: "ignore" }));
+  const listed = (await c.listTools()).tools;
+  const toolsFor = (allowed: Set<string>) => listed.filter((t) => allowed.has(t.name)).map((t) => ({ name: t.name, description: t.description ?? "", input_schema: t.inputSchema }));
   const exec: Executor = async (u) => {
     const r: any = await c.callTool({ name: u.name, arguments: u.input as Record<string, unknown> });
     const text = (r.content ?? []).filter((x: any) => x.type === "text").map((x: any) => x.text).join("\n");
     return { type: "tool_result", tool_use_id: u.id, content: text.slice(0, 20000) || "(empty)", ...(r.isError ? { is_error: true } : {}) };
   };
-  return { c, tools, exec };
+  // One tool list for both calls: the API binds thinking blocks to the tool list, so changing it mid-conversation is rejected.
+  // In call 1 get_recommendations is listed but useless: it needs the session_id the user only provides after swiping.
+  const tools = toolsFor(MCP_TASTE_TOOLS);
+  return { c, before: tools, after: tools, exec };
+}
+
+/** What the board does when the user swipes: a taste session holding the reactions (UI calls, no model tokens). */
+async function boardSwipes(c: Client, reactions: Reaction[], b: BenchSet): Promise<string> {
+  const started: any = await c.callTool({ name: "start_taste_session", arguments: { query: b.board.query, category: b.board.category } });
+  const sid = started.structuredContent?.state?.session_id;
+  if (!sid) throw new Error("could not start a taste session");
+  await c.callTool({ name: "submit_feedback", arguments: { session_id: sid, feedback: reactions.map(({ listing_id, signal }) => ({ listing_id, signal })), next_batch: false } });
+  return sid;
 }
 
 // ---------------- main ----------------
 const server = createApp().listen(0);
 await new Promise((r) => server.once("listening", r));
 const ORIGIN = `http://localhost:${(server.address() as AddressInfo).port}`;
-const gtState = gtStatus();
-if (!gtState.ranking.length) console.error("warning: no ground truth yet (/benchmark → Ground truth); runs are recorded and scored later on the Results tab.");
-if (TASTES.includes(true) && !loadConfig().taste_session_id) { console.error("error: no taste session (/benchmark → Taste step). Run with --taste off, or do the taste step first."); process.exit(1); }
-console.error(`benchmark site: ${ORIGIN} · model ${MODEL} · modes ${MODES.join(", ")} · taste ${TASTES.map((t) => (t ? "on" : "off")).join("/")} · ${TRIALS} trial(s) · ground truth: ${gtState.ranking.length} ranked listings`);
+const requested = args.includes("--sets") ? arg("--sets", "").split(",") : BENCH_SETS.map((b) => b.key);
+const SETS = requested.map(benchSet).filter((b) => {
+  const n = ranking(loadGT(b.key)).length;
+  if (!n) console.error(`skipping set "${b.key}": no ground truth yet (/benchmark → Ground truth)`);
+  return n > 0;
+});
+if (!SETS.length) { console.error("error: no ground truth yet. Build one on /benchmark → Ground truth first: the simulated user reacts with it."); process.exit(1); }
+console.error(`benchmark site: ${ORIGIN} · model ${MODEL} · sets ${SETS.map((b) => `${b.key} (${ranking(loadGT(b.key)).length} ranked)`).join(", ")} · modes ${MODES.join(", ")} · ${TRIALS} trial(s) · seed ${SEED}`);
 
 let browser: Browser | null = null;
 const runs: Run[] = [];
+const log = (r: Run) => console.error(`[${r.set} · ${r.mode} ${r.taste ? "with taste" : "no taste  "} #${r.trial}] picks=${r.picks.join(",") || "–"} nDCG@3=${scorePicks(r.picks, r.set).ndcg3 ?? "n/a"} ${r.seconds}s ${r.api_calls} calls ${r.tool_calls} tools $${r.usd} (${r.stopped})`);
 try {
   for (let trial = 1; trial <= TRIALS; trial++) {
-    for (const taste of TASTES) {
-      for (const mode of MODES) {
-        let base: Omit<Run, "picks">;
+   for (const b of SETS) {
+    for (const mode of MODES) {
+      const messages: Anthropic.MessageParam[] = [{ role: "user", content: taskFor(b) }];
+      let page: Page | null = null;
+      let mcp: Awaited<ReturnType<typeof mcpClient>> | null = null;
+      try {
+        let tools1: unknown[], tools2: unknown[], exec: Executor;
         if (mode === "mcp") {
-          const { c, tools, exec } = await mcpClient(taste);
-          try { base = await agentLoop(mode, taste, trial, tools, exec); } finally { await c.close(); }
+          mcp = await mcpClient();
+          tools1 = mcp.before; tools2 = mcp.after; exec = mcp.exec;
         } else {
           browser ??= await puppeteer.launch({ executablePath: CHROME, headless: true, defaultViewport: VIEW });
-          const page = await browser.newPage();
+          page = await browser.newPage();
           // Computer use gets a page without WebMCP tools; the WebMCP agent gets the same page with them.
           await page.goto(`${ORIGIN}/?nohood${mode === "cu" ? "&nowebmcp" : ""}`, { waitUntil: "domcontentloaded" });
           await page.waitForFunction(() => (window as any).__webmcpReady && document.querySelectorAll("#results a.ad").length > 0);
-          const tools = mode === "cu" ? [{ type: "computer_toolset_20260801" }] : await webmcpTools(page);
-          try { base = await agentLoop(mode, taste, trial, tools, mode === "cu" ? computerExecutor(page) : webmcpExecutor(page, ORIGIN)); } finally { await page.close(); }
+          tools1 = tools2 = mode === "cu" ? [{ type: "computer_toolset_20260801" }] : await webmcpTools(page);
+          exec = mode === "cu" ? computerExecutor(page) : webmcpExecutor(page, ORIGIN);
         }
-        const run: Run = { ...base, picks: parsePicks(base.answer) };
-        runs.push(run);
-        const sc = scorePicks(run.picks);
-        console.error(`[${mode} taste=${taste ? "on" : "off"} #${trial}] picks=${run.picks.join(",") || "–"} nDCG@3=${sc.ndcg3 ?? "n/a"} ${run.seconds}s ${run.api_calls} calls ${run.tool_calls} tools $${run.usd} (${run.stopped})`);
+
+        // call 1: the task → "without taste"
+        const m1 = await agentLoop(mode, messages, tools1, exec);
+        const top1 = parseIds(m1.answer, "TOP3", 3);
+        let options = parseIds(m1.answer, "OPTIONS", OPTIONS_SHOWN);
+        if (options.length < REACTIONS) options = [...new Set([...options, ...top1])];
+        const r1: Run = { ...m1, set: b.key, mode, taste: false, trial, model: MODEL, picks: top1, options };
+        runs.push(r1); log(r1);
+
+        // the user reacts to 5 of the shown options
+        const reactions = simulateReactions(options, b.key);
+        if (!reactions.length) { console.error(`[${b.key} · ${mode} #${trial}] no options to react to; skipping the taste call`); continue; }
+        let extra = "";
+        if (mode === "mcp") {
+          const sid = await boardSwipes(mcp!.c, reactions, b);
+          extra = `Ich habe die Vorschläge auf dem Swipe-Board bewertet; die Taste-Engine hat daraus gelernt (session_id "${sid}"). get_recommendations rankt die Angebote jetzt nach meinem Geschmack.\n`;
+        }
+        messages.push({ role: "user", content: feedbackMessage(reactions, extra) });
+
+        // call 2: continue the same conversation → "with taste" (both calls summed)
+        const m2 = await agentLoop(mode, messages, tools2, exec);
+        const r2: Run = {
+          ...sum(m1, m2), set: b.key, mode, taste: true, trial, model: MODEL, picks: parseIds(m2.answer, "TOP3", 3), options, reactions,
+          calls: [m1, m2].map((m, i) => ({ call: i + 1, seconds: m.seconds, usd: m.usd, tool_calls: m.tool_calls, tokens: totalTokens(m) })),
+        };
+        runs.push(r2); log(r2);
+      } finally {
+        await page?.close();
+        await mcp?.c.close();
       }
     }
+   }
   }
 } finally {
   await browser?.close();
@@ -282,31 +371,27 @@ try {
 // ---------------- report ----------------
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 fs.mkdirSync(path.join(HERE, "results"), { recursive: true });
-const tasteInfo = TASTES.includes(true) ? { session_id: loadConfig().taste_session_id, ...tasteSummary(loadConfig().taste_session_id!) } : null;
-fs.writeFileSync(path.join(HERE, "results", `taste-benchmark-${stamp}.json`), JSON.stringify({ task: TASK, model: MODEL, taste: tasteInfo, runs }, null, 2));
+const design = { sets: SETS.map((b) => ({ key: b.key, label: b.label, task: b.task })), options_shown: OPTIONS_SHOWN, reactions: REACTIONS, seed: SEED, with_taste: "call 1 + simulated reactions to 5 of the 6 options + call 2; time, cost and tokens are both calls summed" };
+fs.writeFileSync(path.join(HERE, "results", `taste-benchmark-${stamp}.json`), JSON.stringify({ task: taskFor(BENCH_SETS[0]), model: MODEL, design, runs }, null, 2));
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-const cell = (m: Mode, taste: boolean) => {
-  const r = runs.filter((x) => x.mode === m && x.taste === taste);
-  if (!r.length) return "–";
-  const sc = r.map((x) => scorePicks(x.picks));
-  return `${avg(sc.map((x) => x.ndcg3 ?? 0)).toFixed(2)} · ${avg(r.map((x) => x.seconds)).toFixed(0)} s · $${avg(r.map((x) => x.usd)).toFixed(3)}`;
-};
-const md = [
-  `## Run ${stamp} · ${MODEL} · ${TRIALS} trial(s) per cell`,
-  "",
-  `Task: ${GT_TASK} Ground truth: ${gtStatus().ranking.length} ranked listings.${tasteInfo ? ` Taste step: ${tasteInfo.reactions} reactions (“${tasteInfo.text}”).` : ""}`,
-  "",
-  "Each cell: nDCG@3 against the ground truth · time per run · estimated cost per run.",
-  "",
-  "| Approach | Without taste | With taste step |",
+const cell = (rs: Run[]) => (rs.length ? `${avg(rs.map((x) => scorePicks(x.picks, x.set).ndcg3 ?? 0)).toFixed(2)} · ${avg(rs.map((x) => x.seconds)).toFixed(0)} s · $${avg(rs.map((x) => x.usd)).toFixed(4)}` : "–");
+const table = (filter: (r: Run) => boolean) => [
+  "| Approach | Without taste (call 1) | With taste feedback (call 1 + 2) |",
   "|---|---|---|",
-  ...MODES.map((m) => `| ${MODE_LABEL[m]} | ${cell(m, false)} | ${cell(m, true)} |`),
+  ...MODES.map((m) => `| ${MODE_LABEL[m]} | ${cell(runs.filter((x) => filter(x) && x.mode === m && !x.taste))} | ${cell(runs.filter((x) => filter(x) && x.mode === m && x.taste))} |`),
+];
+const md = [
+  `## Run ${stamp} · ${MODEL} · ${TRIALS} trial(s) per set and approach · seed ${SEED}`,
   "",
+  `"Without taste" is call 1. "With taste" is call 1, then the simulated user reacts to ${REACTIONS} of the ${OPTIONS_SHOWN} shown options, then call 2: its time and cost are both calls summed, its TOP3 comes from call 2. Each cell: nDCG@3 against the ground truth · time per task · estimated cost per task.`,
+  "",
+  ...(SETS.length > 1 ? [`### Average over all ${SETS.length} sets`, "", ...table(() => true), ""] : []),
+  ...SETS.flatMap((b) => [`### ${b.label}: ${b.task} (${ranking(loadGT(b.key)).length} ranked listings)`, "", ...table((r) => r.set === b.key), ""]),
   "Scores are as of this run; /benchmark → Results recomputes them from the current ground truth.",
   "",
 ].join("\n");
 const mdFile = path.join(HERE, "web-benchmark.md");
-if (!fs.existsSync(mdFile)) fs.writeFileSync(mdFile, "# Live benchmark: computer use vs WebMCP vs MCP, with and without the taste step\n\nGenerated by `npm run bench:web` (eval/web-benchmark.ts). Newest run first.\n\n");
+if (!fs.existsSync(mdFile)) fs.writeFileSync(mdFile, "# Live benchmark: computer use vs WebMCP vs MCP, without and with taste feedback\n\nGenerated by `npm run bench:web` (eval/web-benchmark.ts). Newest run first.\n\n");
 const prev = fs.readFileSync(mdFile, "utf8");
 const [head, ...rest] = prev.split(/\n(?=## Run )/);
 fs.writeFileSync(mdFile, [head.trimEnd() + "\n", md, ...rest].join("\n"));

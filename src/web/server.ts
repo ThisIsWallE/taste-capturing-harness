@@ -124,18 +124,18 @@ export function createApp() {
   const wrap = (fn: (req: express.Request) => unknown) => (req: express.Request, res: express.Response) => {
     try { res.json(fn(req) ?? { ok: true }); } catch (e: any) { res.status(400).json({ error: e.message }); }
   };
-  app.get("/api/gt", wrap(() => gt.state()));
+  const setOf = (req: express.Request) => String(req.query.set ?? req.body?.set ?? "kommode");
+  app.get("/api/gt/sets", wrap(() => gt.overview()));
+  app.get("/api/gt", wrap((req) => gt.state(setOf(req))));
   app.get("/api/gt/card/:id", wrap((req) => {
     const l = getListing(String(req.params.id));
     if (!l) throw new Error("not found");
     return { id: l.id, title: l.title, price: l.price_type === "free" ? "Zu verschenken" : l.price_eur == null ? "VB" : `${l.price_eur} €${l.price_type === "VB" ? " VB" : ""}`, location: l.location, description: l.description.slice(0, 400), image: l.images.find((i) => i.startsWith("/")) ?? l.images[0] ?? null, url: l.url };
   }));
-  app.post("/api/gt/swipe", wrap((req) => gt.swipe(String(req.body.listing_id), req.body.signal)));
-  app.post("/api/gt/compare", wrap((req) => gt.compare(String(req.body.winner), String(req.body.loser))));
-  app.post("/api/gt/restore", wrap((req) => gt.restore(String(req.body.listing_id))));
-  app.post("/api/gt/reset", wrap(() => gt.reset()));
-  app.get("/api/benchmark/taste", wrap(() => bench.tasteStatus()));
-  app.post("/api/benchmark/taste", wrap(() => bench.startTasteSession()));
+  app.post("/api/gt/swipe", wrap((req) => gt.swipe(setOf(req), String(req.body.listing_id), req.body.signal)));
+  app.post("/api/gt/compare", wrap((req) => gt.compare(setOf(req), String(req.body.winner), String(req.body.loser))));
+  app.post("/api/gt/restore", wrap((req) => gt.restore(setOf(req), String(req.body.listing_id))));
+  app.post("/api/gt/reset", wrap((req) => gt.reset(setOf(req))));
   app.get("/api/benchmark/results", wrap(() => bench.latestResults()));
 
   // ---- MCP over Streamable HTTP (stateless: a fresh server per request) ----

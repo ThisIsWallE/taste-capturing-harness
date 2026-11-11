@@ -98,17 +98,23 @@ npm run holdout -- score <session_id>
 ```
 This reports nDCG@3 and precision@3 of the harness against your labels, compared with newest-first, relevance-only and random.
 
-**3. Live benchmark** (`/benchmark` in the web app, `npm run bench:web` → [`eval/web-benchmark.md`](eval/web-benchmark.md)): the task "Finde eine coole Kommode für mich, modern oder Holz, nicht zu teuer", done by the same Claude model in three ways, each with and without the taste step.
+**3. Live benchmark** (`/benchmark` in the web app, `npm run bench:web` → [`eval/web-benchmark.md`](eval/web-benchmark.md)): four shopping tasks, done by the same Claude model in three ways: computer use on the human website, the same website through its WebMCP tools, and the agent-native database through MCP.
 
-| | Without taste | With taste step |
-|---|---|---|
-| **Computer use**: screenshots of the human website + mouse and keyboard | | |
-| **Browser + WebMCP**: the tools the same website registers | | |
-| **Agent-native DB + MCP**: the structured database | | |
+| Set | Task |
+|---|---|
+| Kommode | Finde eine coole Kommode für mich, modern oder Holz, nicht zu teuer (bis 200 €). |
+| Lampe | Finde eine schöne Lampe für mich, nicht zu teuer (bis 50 €). |
+| Couch- & Beistelltisch | Finde einen coolen Couch- oder Beistelltisch für mich, nicht zu teuer (bis 100 €). |
+| Teppich | Finde einen schönen Teppich für mich, nicht zu teuer (bis 100 €). |
 
-1. *Ground truth* (`/benchmark` → 1): rate every Kommode for the task. Listings the model is confident you'd reject get auto-skipped (reviewable), and then you sort your favourites by picking the better of two. The result is your personal order.
-2. *Taste step* (`/benchmark` → 2): one short swipe session on the normal board. The "with taste" runs get what it learned: as text for computer use and WebMCP, and also through `get_recommendations` for the MCP agent.
-3. *Results* (`/benchmark` → 3): each run's top 3, scored with nDCG@3 against your order, plus time and cost per run.
+Each budget is about the 70th percentile of the set's prices. You rate the look only; the task tells the agents the budget, and scoring applies the same budget (your best listings within it are the ideal; picks over budget, or without a stated price, score 0).
+
+Each approach runs one conversation in two calls:
+1. **Call 1 → "without taste":** the agent answers with its top 3 and six options to show the user.
+2. **Feedback:** a simulated user reacts to 5 of the 6 options (random which 5), straight from the ground truth: ❤ for the top third of the user's order, 👍 for other liked listings, 👎 for the rest. For MCP the reactions go into the taste engine, as if swiped on the board, and the agent gets `get_recommendations`. For computer use and WebMCP they arrive as a chat message.
+3. **Call 2 → "with taste":** the agent continues and answers with a new top 3. Time, cost and tokens are both calls summed.
+
+The ground truth (`/benchmark` → 1) is your own rating of every listing in a set: listings the model is confident you'd reject get auto-skipped (reviewable), and then you sort your favourites by picking the better of two. Results (`/benchmark` → 2) score every top 3 with nDCG@3 against your order, next to time and cost, with KPIs against computer use, per set and averaged over all sets (each set weighs the same). The benchmark runs every set that has a ground truth.
 
 ## Real data
 

@@ -10,6 +10,7 @@ import { z } from "zod";
 import { allListings, getListing, query } from "./db.ts";
 import { DATA_DIR } from "./store.ts";
 import { sellerFor, sendMessage } from "./contact.ts";
+import { logEvent } from "./eventlog.ts";
 import { STYLES, COLOR_FAMILIES, MATERIALS, FINISHES, ERAS, LEGS, HANDLES, SIZE_CLASSES, CONDITIONS, VIBES, type Listing } from "./types.ts";
 import { vocabulary } from "../taste/features.ts";
 import { commitSession, loadProfile, renderMarkdown, saveProfile } from "../taste/profile.ts";
@@ -484,6 +485,12 @@ export const TOOLS: ToolDef[] = [
   },
 ];
 
+/** Emit to this process's listeners and append to the shared log, so the web server sees calls from other processes too. */
+function record(e: Record<string, unknown>) {
+  toolEvents.emit("call", e);
+  logEvent(e);
+}
+
 export async function runTool(name: string, args: unknown, via: "mcp" | "web") {
   const def = TOOLS.find((t) => t.name === name);
   if (!def) throw new Error(`Unknown tool ${name}`);
@@ -491,10 +498,10 @@ export async function runTool(name: string, args: unknown, via: "mcp" | "web") {
   const t0 = performance.now();
   try {
     const out = await def.handler(parsed);
-    toolEvents.emit("call", { ts: new Date().toISOString(), via, tool: name, args: parsed, ms: +(performance.now() - t0).toFixed(1), result: out.text.slice(0, 600) });
+    record({ ts: new Date().toISOString(), via, tool: name, args: parsed, ms: +(performance.now() - t0).toFixed(1), result: out.text.slice(0, 600) });
     return out;
   } catch (e: any) {
-    toolEvents.emit("call", { ts: new Date().toISOString(), via, tool: name, args: parsed, ms: +(performance.now() - t0).toFixed(1), error: e.message });
+    record({ ts: new Date().toISOString(), via, tool: name, args: parsed, ms: +(performance.now() - t0).toFixed(1), error: e.message });
     throw e;
   }
 }

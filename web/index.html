@@ -13,6 +13,10 @@
   a { color: var(--g); }
   pre, code { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
   [hidden] { display: none !important; }
+  /* back to the story slides (bottom left, same look as on the slides) */
+  .slideNav { position: fixed; left: 22px; bottom: 20px; display: flex; gap: 8px; z-index: 30; }
+  .slideNav a { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 20px; display: grid; place-items: center; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .slideNav a:hover { background: #fff; }
 
   /* ---------- split stage: website on the left, the hood revealed on the right ---------- */
   .stage { position: fixed; inset: 0; }
@@ -224,13 +228,12 @@
   .chip i { font-style: normal; color: var(--hoodMuted); }
   .sw2 { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; border: 1px solid #0006; margin-right: 3px; }
   .row pre { background: var(--hood2); border: 1px solid var(--hoodLine); border-radius: 6px; padding: 8px; color: var(--hoodInk); white-space: pre-wrap; word-break: break-word; font-size: 11.5px; }
-  .stat { display: inline-block; background: var(--hood2); border-radius: 8px; padding: 6px 10px; margin: 0 6px 6px 0; }
-  .stat b { color: #fff; font-size: 16px; display: block; }
   .more { margin: 12px 0; }
   .more button { background: var(--hood2); color: var(--hoodInk); border: 1px solid #2f373c; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
 </style>
 </head>
 <body>
+<nav class="slideNav" id="slideNav"><a href="/#8" title="Back to the slides" aria-label="Back to the slides">←</a></nav>
 <div class="stage">
   <div class="site" id="site">
     <div class="top"><div class="in">
@@ -301,7 +304,7 @@
   <aside class="hood" id="hood" aria-label="Under the hood">
     <section class="hcol side">
       <div class="hoodHead"><b>Under the hood</b>
-        <button data-tab="log" class="on">Live protocol</button><button data-tab="profile">taste.md</button><button data-tab="cost">Human vs agent</button>
+        <button data-tab="log" class="on">Live protocol</button><button data-tab="profile">taste.md</button>
       </div>
       <div class="hoodBody" id="sideBody"></div>
     </section>
@@ -792,13 +795,6 @@ async function renderSide() {
     if (tab === "profile") {
       const md = await (await fetch("/api/profile")).text();
       body.innerHTML = `<pre class="ev" style="white-space:pre-wrap">${esc(md)}</pre>`;
-    } else if (tab === "cost") {
-      const r = await (await fetch(`/api/search?q=Kommode`)).json();
-      const ms = events.reduce((a, e) => a + (e.ms || 0), 0);
-      body.innerHTML = `<div class="stat"><b>${r.total}</b>results for “Kommode”</div><div class="stat"><b>${r.pages}</b>pages à 25</div>
-        <div class="stat"><b>~${Math.max(1, Math.round(r.pages * 25 / 60))} min</b>computer use: screenshot+read per page (~25 s)</div>
-        <div class="stat"><b>${events.length}</b>agent tool calls so far</div><div class="stat"><b>${ms.toFixed(0)} ms</b>total server time for them</div>
-        <p class="hnote">The human site leaves taste to the human: you scroll, you judge each photo. Computer use automates the scrolling but not the judging, so it still doesn't know what <i>you</i> like. The agent site separates the two: retrieval is one query, and taste is learned from a few swipes. Run <code>npm run benchmark</code> for the simulated comparison.</p>`;
     }
   } finally { sideBusy = false; }
 }
@@ -814,7 +810,7 @@ route();
 search(1);
 if (new URLSearchParams(location.search).has("nohood")) {
   // Benchmark mode: the page is only the marketplace, with no way to peek at the agent database.
-  $("#divider").remove(); $("#hood").remove(); document.querySelector(".curl").remove(); document.querySelector(".benchLink")?.remove(); es.close();
+  $("#divider").remove(); $("#hood").remove(); $("#slideNav").remove(); document.querySelector(".curl").remove(); document.querySelector(".benchLink")?.remove(); es.close();
 } else {
   const peelParam = new URLSearchParams(location.search).get("peel"); // ?peel=50 opens with 50% of the hood revealed
   setSplit(peelParam != null ? 100 - Number(peelParam) : Number(store.get("split")) || 100, false);

@@ -368,7 +368,7 @@ try {
           browser ??= await puppeteer.launch({ executablePath: CHROME, headless: true, defaultViewport: VIEW });
           page = await browser.newPage();
           // Computer use gets a page without WebMCP tools; the WebMCP agent gets the same page with them.
-          await page.goto(`${ORIGIN}/?nohood${mode === "cu" ? "&nowebmcp" : ""}`, { waitUntil: "domcontentloaded" });
+          await page.goto(`${ORIGIN}/shop?nohood${mode === "cu" ? "&nowebmcp" : ""}`, { waitUntil: "domcontentloaded" });
           await page.waitForFunction(() => (window as any).__webmcpReady && document.querySelectorAll("#results a.ad").length > 0);
           tools1 = tools2 = mode === "cu" ? [{ type: "computer_toolset_20260801" }] : await webmcpTools(page);
           exec = mode === "cu" ? computerExecutor(page) : webmcpExecutor(page, ORIGIN);

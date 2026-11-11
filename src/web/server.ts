@@ -15,6 +15,7 @@ import { DATA_DIR, ROOT, readJson, writeJson } from "../core/store.ts";
 import fs from "node:fs";
 import { ATTRIBUTE_HELP, TOOLS, runTool, toolEvents } from "../core/tools.ts";
 import { WEBMCP_TOOLS } from "./webmcp-tools.ts";
+import { followOtherProcesses } from "../core/eventlog.ts";
 import { COLOR_FAMILIES, CONDITIONS, ERAS, FINISHES, HANDLES, LEGS, MATERIALS, SIZE_CLASSES, STYLES, VIBES } from "../core/types.ts";
 import { listMessages, sellerFor, sendMessage } from "../core/contact.ts";
 import * as gt from "../benchmark/groundtruth.ts";
@@ -33,10 +34,14 @@ export function createApp() {
     recent.push(e);
     if (recent.length > 200) recent.shift();
   });
+  // Calls made by other processes (e.g. Claude Desktop's stdio MCP server) arrive through the shared log.
+  followOtherProcesses((e) => toolEvents.emit("call", e));
 
   app.use("/images", express.static(path.join(DATA_DIR, "images"), { maxAge: "1h" }));
   app.use("/static", express.static(path.join(ROOT, "web")));
-  app.get("/", (_req, res) => res.sendFile(path.join(ROOT, "web", "index.html")));
+  // The story slides come first; the last slide hands over to the live shop.
+  app.get("/", (req, res) => res.sendFile(path.join(ROOT, "web", req.query.nohood !== undefined ? "index.html" : "slides.html")));
+  app.get("/shop", (_req, res) => res.sendFile(path.join(ROOT, "web", "index.html")));
   app.get("/board", (_req, res) => res.type("html").send(boardHtml()));
   app.get("/holdout", (_req, res) => res.sendFile(path.join(ROOT, "web", "holdout.html")));
   app.get("/benchmark", (_req, res) => res.sendFile(path.join(ROOT, "web", "benchmark.html")));

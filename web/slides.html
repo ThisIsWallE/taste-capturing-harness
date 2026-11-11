@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KleinKram Story</title>
+<style>
+  :root { --bg: #f4f4f0; --ink: #1f2320; --muted: #8a8f88; --line: #d9dad3; --g: #326916; --g2: #86b817; --gSoft: #e7f0da; --card: #fff; --dark: #1f2320;
+          --ease: cubic-bezier(.65, 0, .25, 1); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.3 ui-sans-serif, -apple-system, "Helvetica Neue", "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  [hidden] { display: none !important; }
+
+  /* fixed 1600x900 stage, scaled to fit */
+  #stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 0 0; }
+
+  .scene { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .6s var(--ease); }
+  .scene.on { opacity: 1; pointer-events: auto; }
+
+  .kicker { position: absolute; left: 110px; top: 84px; font-size: 30px; font-weight: 700; color: var(--g); letter-spacing: -.01em; transition: opacity .4s; }
+  .headline { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; font-size: 58px; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
+  .headline em, .title em { font-style: normal; color: var(--g); }
+  .rise { opacity: 0; transform: translateY(24px); }
+  .scene.play .rise { animation: rise .9s var(--ease) forwards; animation-delay: var(--d, .5s); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  /* ---------------- title ---------------- */
+  .mosaic { position: absolute; inset: -60px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 18px; transform: rotate(-6deg) scale(1.15); opacity: .16; filter: grayscale(.3); }
+  .mosaic img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; }
+  .scene.play .mosaic { animation: drift 40s linear infinite alternate; }
+  @keyframes drift { to { transform: rotate(-6deg) scale(1.15) translateX(-140px); } }
+  .title { position: absolute; left: 0; right: 0; top: 270px; text-align: center; font-size: 112px; font-weight: 800; letter-spacing: -.05em; line-height: .98; }
+  .sub { position: absolute; left: 0; right: 0; top: 560px; text-align: center; font-size: 30px; color: var(--muted); }
+  .brand { font-weight: 800; color: var(--g); } .brand span { color: var(--g2); }
+
+  /* ---------------- flow diagram (slides 1–4, 6) ---------------- */
+  .node { position: absolute; transform: translate(-50%, -50%); transition: left 1s var(--ease), top 1s var(--ease), opacity .7s var(--ease), transform 1s var(--ease); }
+  .node .lbl { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 20px; font-size: 24px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .node.gone { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  .node.fall { opacity: 0; transform: translate(-50%, 60%) rotate(14deg) scale(.85); transition: left 1s var(--ease), top 1s var(--ease), opacity 1s .35s ease, transform 1.2s cubic-bezier(.55, 0, .9, .4); }
+
+  #n-human svg, #n-db svg { display: block; }
+  #n-agent .box { width: 150px; height: 150px; border-radius: 38px; background: var(--dark); display: grid; place-items: center; box-shadow: 0 18px 40px rgba(31,35,32,.25); }
+  #n-agent .box svg { width: 84px; height: 84px; }
+  .spin { transform-origin: 50% 50%; animation: spin 9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .think { animation: think 1.6s ease-in-out infinite; }
+  @keyframes think { 50% { box-shadow: 0 0 0 16px rgba(134,184,23,.18), 0 18px 40px rgba(31,35,32,.25); } }
+
+  /* browser window */
+  .win { width: 340px; height: 270px; background: var(--card); border-radius: 18px; box-shadow: 0 22px 50px rgba(31,35,32,.16); overflow: hidden; position: relative; border: 2px solid transparent; transition: background .8s, border-color .8s, box-shadow .8s; }
+  .win .bar { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: #ecece6; transition: background .8s; }
+  .win .bar i { width: 11px; height: 11px; border-radius: 50%; background: #cfd0c8; }
+  .win .bar b { margin-left: 10px; height: 14px; flex: 1; border-radius: 7px; background: #fff; }
+  .win .grid { position: absolute; top: 34px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  .win .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px; }
+  .win .tiles div { aspect-ratio: 1.15; border-radius: 9px; background: #e9eae5 center/cover; transition: opacity .8s, filter .8s, border-color .8s; border: 2px dashed transparent; }
+  .scroll .tiles { animation: scroll 9s var(--ease) infinite; }
+  @keyframes scroll { 0%, 18% { transform: none; } 33%, 50% { transform: translateY(-112px); } 66%, 84% { transform: translateY(-224px); } 100% { transform: none; } }
+  .win .page { position: absolute; right: 12px; bottom: 10px; background: var(--dark); color: #fff; font: 600 15px/1 ui-monospace, Menlo, monospace; padding: 6px 9px; border-radius: 8px; opacity: 0; transition: opacity .5s; }
+  .cursor { position: absolute; width: 34px; height: 34px; left: 60px; top: 90px; opacity: 0; transition: opacity .4s; z-index: 2; }
+  .cursor::after { content: ""; position: absolute; left: -12px; top: -12px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--g2); opacity: 0; }
+  /* gaze ring for "today" */
+  .gaze { position: absolute; width: 100px; height: 88px; border-radius: 12px; border: 4px solid var(--g2); left: 12px; top: 46px; opacity: 0; z-index: 2; }
+  .toolchips { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 16px; display: flex; gap: 10px; }
+  .toolchips span { font: 600 21px/1 ui-monospace, Menlo, monospace; background: var(--g); color: #fff; padding: 9px 14px; border-radius: 10px; opacity: 0; transform: translateY(20px); transition: opacity .5s, transform .6s var(--ease); }
+
+  /* database */
+  .dbwrap { position: relative; }
+  .rows { position: absolute; inset: 0; }
+
+  /* chat window */
+  #n-chat .lbl { display: none; }
+  #n-chat .chat { width: 600px; height: 520px; background: var(--card); border-radius: 26px; box-shadow: 0 26px 60px rgba(31,35,32,.18); padding: 26px; display: flex; flex-direction: column; gap: 16px; }
+  .bub { max-width: 78%; padding: 14px 18px; border-radius: 20px; font-size: 22px; line-height: 1.25; }
+  .bub.me { align-self: flex-end; background: var(--gSoft); color: var(--g); font-weight: 600; border-bottom-right-radius: 6px; }
+  .bub.ai { display: flex; gap: 12px; align-items: center; padding: 0; font-weight: 600; color: var(--ink); }
+  .bub.ai .av { width: 44px; height: 44px; border-radius: 13px; background: var(--dark); display: grid; place-items: center; flex: none; }
+  .bub.ai .av svg { width: 26px; height: 26px; }
+  .embed { flex: 1; border: 3px solid var(--g2); border-radius: 18px; padding: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; position: relative; background: #fbfcf8; }
+  .embed div { border-radius: 10px; background: center/cover; position: relative; }
+  .embed div::after { content: "♥"; position: absolute; right: 8px; bottom: 6px; color: #fff; font-size: 26px; text-shadow: 0 1px 6px rgba(0,0,0,.5); opacity: 0; transform: scale(.3); }
+  .embed .tag { position: absolute; top: -16px; left: 18px; background: var(--g2); color: #fff; font-weight: 700; font-size: 16px; padding: 4px 10px; border-radius: 8px; }
+  #stage[data-step="chat"] .embed div.liked::after { animation: pop .5s var(--ease) forwards; }
+  @keyframes pop { 60% { opacity: 1; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
+
+  /* edges */
+  .edge { position: absolute; height: 0; transition: left 1s var(--ease), width 1s var(--ease), top 1s var(--ease), opacity .6s; }
+  .edge .ln { position: absolute; left: 0; right: 0; top: -3px; height: 6px; border-radius: 3px;
+              background-image: radial-gradient(circle, var(--ink) 2.6px, transparent 3px); background-size: 18px 6px; background-repeat: repeat-x; opacity: .55; }
+  .edge.fwd .ln { animation: flowR 1s linear infinite; }
+  .edge.back .ln { animation: flowL 1s linear infinite; }
+  .edge.slow .ln { animation-duration: 3.2s; }
+  .edge.fast .ln { animation-duration: .35s; }
+  .edge.both .ln { animation: none; }
+  .edge.hot .ln { background-image: radial-gradient(circle, var(--g) 3px, transparent 3.4px); opacity: 1; }
+  @keyframes flowR { to { background-position: 18px 0; } }
+  @keyframes flowL { to { background-position: -18px 0; } }
+  .edge .tip { position: absolute; top: -11px; width: 0; height: 0; border: 11px solid transparent; }
+  .edge .tip.r { right: -12px; border-left: 14px solid var(--ink); border-right: 0; opacity: .55; }
+  .edge .tip.l { left: -12px; border-right: 14px solid var(--ink); border-left: 0; opacity: .55; }
+  .edge.hot .tip.r { border-left-color: var(--g); opacity: 1; } .edge.hot .tip.l { border-right-color: var(--g); opacity: 1; }
+  .edge .el { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; font: 600 22px/1.2 ui-monospace, Menlo, monospace; color: var(--muted); text-align: center; }
+  .edge.hot .el { color: var(--g); font-size: 30px; font-weight: 800; }
+
+  /* step-specific looks */
+  #stage[data-step="today"] .gaze { animation: gaze 6s steps(1) infinite; opacity: 1; }
+  @keyframes gaze { 0% { left: 12px; top: 12px; } 17% { left: 120px; top: 12px; } 33% { left: 228px; top: 12px; } 50% { left: 12px; top: 110px; } 67% { left: 120px; top: 110px; } 83% { left: 228px; top: 110px; } }
+  #stage[data-step="cu"] .cursor { opacity: 1; animation: cur 4.8s var(--ease) infinite; }
+  #stage[data-step="cu"] .cursor::after { animation: click 1.6s ease-out infinite .9s; }
+  @keyframes cur { 0% { left: 60px; top: 90px; } 33% { left: 300px; top: 100px; } 66% { left: 170px; top: 200px; } 100% { left: 60px; top: 90px; } }
+  @keyframes click { 0% { opacity: 1; transform: scale(.4); } 60%, 100% { opacity: 0; transform: scale(1.6); } }
+  #stage[data-step="cu"] .win .page { opacity: 1; }
+  #stage[data-step="webmcp"] .win { background: transparent; border: 2px dashed #b9bbb2; box-shadow: none; }
+  #stage[data-step="webmcp"] .win .bar { background: transparent; }
+  #stage[data-step="webmcp"] .win .tiles div { opacity: .35; filter: grayscale(1); }
+  #stage[data-step="webmcp"] .toolchips span { opacity: 1; transform: none; }
+  #stage[data-step="webmcp"] .toolchips span:nth-child(2) { transition-delay: .15s; } #stage[data-step="webmcp"] .toolchips span:nth-child(3) { transition-delay: .3s; }
+
+  /* ---------------- what gets lost ---------------- */
+  .lostGrid { position: absolute; left: 50%; top: 380px; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(6, 190px); gap: 18px; }
+  .lc { height: 190px; position: relative; perspective: 900px; }
+  .lc > div { position: absolute; inset: 0; border-radius: 16px; backface-visibility: hidden; transition: transform 1s var(--ease); }
+  .lc .f { background: center/cover; box-shadow: 0 10px 26px rgba(31,35,32,.14); }
+  .lc .b { transform: rotateY(180deg); background: var(--card); border: 2px solid var(--line); padding: 16px; font: 15px/1.45 ui-monospace, Menlo, monospace; color: #555; overflow: hidden; }
+  .lc .b b { color: var(--ink); display: block; margin-bottom: 4px; }
+  .lost.flip .lc .f { transform: rotateY(-180deg); }
+  .lost.flip .lc .b { transform: rotateY(0deg); }
+  .words { position: absolute; left: 0; right: 0; bottom: 130px; display: flex; justify-content: center; gap: 70px; font-size: 64px; font-weight: 800; letter-spacing: -.035em; }
+  .words span { position: relative; opacity: 0; }
+  .words span::after { content: ""; position: absolute; left: -6px; right: -6px; top: 54%; height: 8px; background: var(--g2); border-radius: 4px; transform: scaleX(0); transform-origin: left; }
+  .lost.strike .words span { animation: rise .7s var(--ease) forwards; animation-delay: calc(var(--i) * .25s); }
+  .lost.strike .words span::after { animation: strike .6s var(--ease) forwards; animation-delay: calc(var(--i) * .25s + .9s); }
+  @keyframes strike { to { transform: scaleX(1); } }
+
+  /* ---------------- how it works ---------------- */
+  .steps { position: absolute; left: 110px; right: 110px; top: 210px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+  .step { opacity: 0; transform: translateY(30px); }
+  .scene.play .step { animation: rise .8s var(--ease) forwards; }
+  .scene.play .step:nth-child(2) { animation-delay: .9s; } .scene.play .step:nth-child(3) { animation-delay: 1.8s; } .scene.play .step:nth-child(4) { animation-delay: 2.7s; }
+  .scene.play .step:nth-child(1) { animation-delay: .1s; }
+  .panel { height: 380px; background: var(--card); border-radius: 22px; box-shadow: 0 18px 44px rgba(31,35,32,.12); position: relative; overflow: hidden; padding: 18px; }
+  .step h3 { margin: 26px 0 0; font-size: 34px; letter-spacing: -.025em; display: flex; align-items: baseline; gap: 12px; }
+  .step h3 i { font-style: normal; font-size: 22px; color: #fff; background: var(--g); border-radius: 50%; width: 38px; height: 38px; display: inline-grid; place-items: center; transform: translateY(-4px); flex: none; }
+  .pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; height: 100%; }
+  .pick div { border-radius: 10px; background: center/cover; position: relative; }
+  .pick div::after { content: "♥"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 46px; color: #fff; background: rgba(50,105,22,.55); border-radius: 10px; opacity: 0; }
+  .scene.play .pick div.y::after { animation: fadeIn .4s ease forwards; animation-delay: calc(var(--k) * .35s + .6s); }
+  @keyframes fadeIn { to { opacity: 1; } }
+  .mood { position: relative; height: 100%; background: #f6f3ea; margin: -18px; height: calc(100% + 36px); }
+  .mood div { position: absolute; width: 150px; height: 150px; border-radius: 10px; background: center/cover; box-shadow: 0 8px 20px rgba(0,0,0,.2); border: 6px solid #fff; opacity: 0; transform: scale(.6) rotate(var(--r)); }
+  .scene.play .mood div { animation: drop .6s var(--ease) forwards; animation-delay: calc(var(--k) * .22s + 1.3s); }
+  @keyframes drop { to { opacity: 1; transform: scale(1) rotate(var(--r)); } }
+  .loop { position: relative; height: 100%; }
+  .loop .card { position: absolute; inset: 0 0 64px 0; border-radius: 14px; background: center/cover; opacity: 0; }
+  .scene.play .loop .card { animation: cycle 6s infinite; animation-delay: calc(var(--k) * 2s + 2.4s); }
+  @keyframes cycle { 0% { opacity: 0; transform: translateX(40px); } 6%, 30% { opacity: 1; transform: none; } 36%, 100% { opacity: 0; transform: translateX(-40px); } }
+  .loop .meter { position: absolute; left: 0; right: 0; bottom: 8px; height: 40px; display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 22px; color: var(--g); }
+  .loop .meter b { flex: 1; height: 12px; border-radius: 6px; background: #eceee6; overflow: hidden; position: relative; }
+  .loop .meter b::after { content: ""; position: absolute; inset: 0; width: 0; background: var(--g2); }
+  .scene.play .loop .meter b::after { animation: fill 2s var(--ease) infinite; animation-delay: 2.4s; }
+  @keyframes fill { 0% { width: 30%; } 70%, 100% { width: 92%; } }
+  .top3 { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+  .top3 .r { display: flex; gap: 12px; align-items: center; opacity: 0; transform: translateX(-20px); }
+  .scene.play .top3 .r { animation: rise .6s var(--ease) forwards; animation-delay: calc(var(--k) * .3s + 3.2s); }
+  .top3 .r div { width: 92px; height: 72px; border-radius: 10px; background: center/cover; flex: none; }
+  .top3 .r span { font-size: 34px; font-weight: 800; color: var(--g); }
+  .top3 .msg { margin-top: auto; background: var(--g); color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; font-size: 20px; opacity: 0; display: flex; gap: 10px; align-items: center; }
+  .scene.play .top3 .msg { animation: rise .6s var(--ease) forwards; animation-delay: 4.3s; }
+  .cta { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); }
+  .cta a { display: inline-flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; text-decoration: none; font-size: 30px; font-weight: 700; padding: 20px 34px; border-radius: 999px; box-shadow: 0 14px 30px rgba(31,35,32,.25); transition: transform .2s; }
+  .cta a:hover { transform: translateY(-2px); }
+
+  /* ---------------- chrome: nav + logo ---------------- */
+  .nav { position: fixed; left: 22px; bottom: 20px; display: flex; align-items: center; gap: 8px; z-index: 50; }
+  .nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.8); color: var(--ink); font-size: 20px; cursor: pointer; display: grid; place-items: center; transition: background .15s; }
+  .nav button:hover:not(:disabled) { background: #fff; }
+  .nav button:disabled { opacity: .35; cursor: default; }
+  .nav .count { font: 600 13px/1 ui-monospace, Menlo, monospace; color: var(--muted); margin-left: 6px; }
+  .cdtm { position: fixed; right: 26px; bottom: 20px; height: 46px; z-index: 50; opacity: .9; }
+  .bar0 { position: fixed; left: 0; top: 0; height: 3px; background: var(--g2); z-index: 50; transition: width .6s var(--ease); }
+</style>
+</head>
+<body>
+<div class="bar0" id="progress"></div>
+<div id="stage" data-step="">
+
+  <!-- 0 · title -->
+  <section class="scene" data-scene="title">
+    <div class="mosaic" id="mosaic"></div>
+    <div class="title rise" style="--d:.2s">When shopping<br/>loses its <em>UI</em></div>
+    <div class="sub rise" style="--d:.7s"><span class="brand">Klein<span>Kram</span></span> · a taste-capturing harness for shopping agents</div>
+  </section>
+
+  <!-- 1–4, 6 · one morphing diagram -->
+  <section class="scene" data-scene="flow">
+    <div class="kicker" id="kicker"></div>
+    <div id="edges"></div>
+
+    <div class="node" id="n-human">
+      <svg width="150" height="170" viewBox="0 0 150 170"><circle cx="75" cy="48" r="38" fill="#1f2320"/><path d="M8 168c0-44 30-72 67-72s67 28 67 72z" fill="#1f2320"/></svg>
+      <div class="lbl">You</div>
+    </div>
+
+    <div class="node gone" id="n-agent">
+      <div class="box think"><svg viewBox="0 0 100 100" class="spin"><g fill="#86b817"><path d="M50 4 58 42 96 50 58 58 50 96 42 58 4 50 42 42z"/></g></svg></div>
+      <div class="lbl">Agent</div>
+    </div>
+
+    <div class="node" id="n-ui">
+      <div class="toolchips"><span>search()</span><span>filter()</span><span>open()</span></div>
+      <div class="win scroll">
+        <div class="bar"><i></i><i></i><i></i><b></b></div>
+        <div class="grid"><div class="tiles" id="uiTiles"></div><div class="gaze"></div></div>
+        <svg class="cursor" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#1f2320" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <div class="page" id="pageNo">page 1/14</div>
+      </div>
+      <div class="lbl">Website</div>
+    </div>
+
+    <div class="node" id="n-db">
+      <svg width="150" height="190" viewBox="0 0 150 190">
+        <path d="M6 28v134c0 15 31 26 69 26s69-11 69-26V28" fill="#1f2320"/>
+        <ellipse cx="75" cy="28" rx="69" ry="24" fill="#3a403b"/>
+        <path d="M6 72c0 15 31 26 69 26s69-11 69-26M6 116c0 15 31 26 69 26s69-11 69-26" fill="none" stroke="#4d554f" stroke-width="4"/>
+      </svg>
+      <div class="lbl">Database</div>
+    </div>
+
+    <div class="node gone" id="n-chat">
+      <div class="chat">
+        <div class="bub me">A dresser for my hallway</div>
+        <div class="bub ai"><span class="av"><svg viewBox="0 0 100 100"><path fill="#86b817" d="M50 4 58 42 96 50 58 58 50 96 42 58 4 50 42 42z"/></svg></span>Pick 5 you like:</div>
+        <div class="embed" id="embed"><span class="tag">UI in the chat</span></div>
+      </div>
+      <div class="lbl">Chat</div>
+    </div>
+
+    <div class="headline" id="headline"></div>
+  </section>
+
+  <!-- 5 · what gets lost -->
+  <section class="scene lost" data-scene="lost">
+    <div class="kicker">But without a UI …</div>
+    <div class="lostGrid" id="lostGrid"></div>
+    <div class="words"><span style="--i:0">browsing</span><span style="--i:1">comparing</span><span style="--i:2">taste</span></div>
+  </section>
+
+  <!-- 7 · how it works -->
+  <section class="scene" data-scene="how">
+    <div class="kicker">Our take: the UI moves into the chat</div>
+    <div class="steps">
+      <div class="step"><div class="panel"><div class="pick" id="pick"></div></div><h3><i>1</i>Pick 5</h3></div>
+      <div class="step"><div class="panel"><div class="mood" id="mood"></div></div><h3><i>2</i>Moodboard</h3></div>
+      <div class="step"><div class="panel"><div class="loop" id="loop"><div class="meter">match <b></b></div></div></div><h3><i>3</i>Best matches</h3></div>
+      <div class="step"><div class="panel"><div class="top3" id="top3"><div class="msg">✉︎ Draft to seller</div></div></div><h3><i>4</i>Top 3</h3></div>
+    </div>
+    <div class="cta rise" style="--d:5s"><a href="/shop">Live demo <span>→</span></a></div>
+  </section>
+</div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <button id="next" aria-label="Next slide">→</button>
+  <span class="count" id="count"></span>
+</div>
+<img class="cdtm" src="/static/img/cdtm.png" alt="CDTM — Center for Digital Technology and Management" />
+
+<script>
+// Real listings from the KleinKram database (photo + transcribed attributes).
+const P = [
+  ["ka-3567920404", "Kommode Ankarudden", 125, "scandinavian · light-wood · veneer"],
+  ["ka-3556207563", "Kleeblatt Couchtisch", 450, "antique · dark-wood · solid-wood"],
+  ["ka-3548898295", "Louis Poulsen Pendel", 999, "scandinavian · white · metal"],
+  ["ka-3563072482", "Couchtisch Maisons du Monde", 99, "mid-century · light-wood · veneer"],
+  ["ka-3567942745", "Asiatische Lack-Kommode", 350, "antique · black · lacquer"],
+  ["ka-3568128790", "Berberteppich", 600, "boho · bold-color · fabric"],
+  ["ka-3274677396", "USM Haller Beistelltisch", 310, "minimal · bold-color · metal"],
+  ["ka-2415667377", "Alpenwerft Sideboard", 1344, "scandinavian · light-wood · solid-wood"],
+  ["ka-3535329706", "Antike Kommode", 249, "shabby-chic · white · solid-wood"],
+  ["ka-3553468800", "Luceplan Fortebraccio", 95, "minimal · grey · metal"],
+  ["ka-3567987895", "Barockkommode", 99, "antique · dark-wood · veneer"],
+  ["ka-3568189147", "Beistelltisch Akazie", 40, "boho · light-wood · solid-wood"],
+  ["ka-2770648090", "Thonet Tisch 80x80", 190, "minimal · light-wood · veneer"],
+  ["ka-3544780692", "Design-Couchtisch Rauchglas", 195, "minimal · dark-wood · veneer"],
+  ["ka-3567947590", "Kommode Hemnes", 70, "scandinavian · white · solid-wood"],
+  ["ka-3568182252", "Lohals Teppich", 30, "boho · light-wood · fabric"],
+  ["ka-3565206694", "Westwing Kommode", 150, "minimal · grey · particle-board"],
+  ["ka-3274676264", "USM Haller Couchtisch", 650, "minimal · black · metal"],
+];
+const img = (i) => `url(/images/${P[i % P.length][0]}.jpg)`;
+const $ = (s) => document.querySelector(s);
+const tiles = (n, off = 0, cls = "") => Array.from({ length: n }, (_, i) => `<div class="${typeof cls === "function" ? cls(i) : cls}" style="background-image:${img(i + off)};--k:${i}"></div>`).join("");
+
+// fill visuals
+$("#mosaic").innerHTML = Array.from({ length: 48 }, (_, i) => `<img src="/images/${P[(i * 7) % P.length][0]}.jpg" alt="" />`).join("");
+$("#uiTiles").innerHTML = tiles(15, 0);
+$("#embed").insertAdjacentHTML("beforeend", tiles(6, 3, (i) => [0, 2, 3].includes(i) ? "liked" : ""));
+$("#lostGrid").innerHTML = P.slice(0, 12).map(([id, t, p, a], i) =>
+  `<div class="lc"><div class="f" style="background-image:url(/images/${id}.jpg)"></div><div class="b"><b>${t}</b>${p} €<br/>${a.replaceAll(" · ", "<br/>")}</div></div>`).join("");
+const likes = [0, 3, 5, 6, 8];
+$("#pick").innerHTML = tiles(9, 0, (i) => likes.includes(i) ? "y" : "").replace(/--k:(\d)/g, (m, k) => `--k:${likes.indexOf(+k)}`);
+const rot = [-8, 5, -3, 9, -6], pos = [[14, 20], [150, 10], [70, 120], [190, 150], [10, 230]];
+$("#mood").innerHTML = likes.map((p, k) => `<div style="background-image:${img(p)};left:${pos[k][0]}px;top:${pos[k][1]}px;--r:${rot[k]}deg;--k:${k}"></div>`).join("");
+$("#loop").insertAdjacentHTML("afterbegin", [7, 14, 0].map((p, k) => `<div class="card" style="background-image:${img(p)};--k:${k}"></div>`).join(""));
+$("#top3").insertAdjacentHTML("afterbegin", [[7, 1], [0, 2], [14, 3]].map(([p, n], k) => `<div class="r" style="--k:${k}"><div style="background-image:${img(p)}"></div><span>#${n}</span></div>`).join(""));
+
+// ---------- the morphing diagram ----------
+const W = { human: 150, agent: 150, ui: 340, db: 150, chat: 600 };   // node widths for edge endpoints
+const Y = 400;
+const STEPS = {
+  today:  { kicker: "Today", headline: "You browse. You compare. <em>You</em> decide.",
+            nodes: { human: 330, ui: 800, db: 1270 }, edges: [["human", "ui", "both", "look · click"], ["db", "ui", "fwd", ""]] },
+  cu:     { kicker: "With AI agents", headline: "The agent drives <em>your</em> UI. Slowly.",
+            nodes: { human: 140, agent: 430, ui: 900, db: 1400 }, edges: [["human", "agent", "both", "chat"], ["agent", "ui", "fwd slow", "clicks"], ["db", "ui", "fwd", ""]] },
+  webmcp: { kicker: "WebMCP", headline: "The page exposes <em>tools</em>. Still a page.",
+            nodes: { human: 140, agent: 430, ui: 900, db: 1400 }, edges: [["human", "agent", "both", "chat"], ["agent", "ui", "fwd", "tools"], ["db", "ui", "fwd", ""]] },
+  mcp:    { kicker: "MCP", headline: "No page at all. <em>Just data.</em>",
+            nodes: { human: 330, agent: 800, db: 1270 }, fall: ["ui"], edges: [["human", "agent", "both", "chat"], ["agent", "db", "fwd fast hot", "MCP"]] },
+  chat:   { kicker: "Our take", headline: "Bring the UI back, <em>inside the chat</em>.",
+            nodes: { human: 200, chat: 760, db: 1340 }, ytop: 370, edges: [["human", "chat", "both", ""], ["chat", "db", "fwd fast hot", "MCP"]] },
+};
+const nodeEl = (k) => $(`#n-${k}`);
+for (const [k, x] of Object.entries({ human: 330, agent: 500, ui: 800, db: 1270, chat: 760 })) Object.assign(nodeEl(k).style, { left: x + "px", top: Y + "px" });
+const edgeEls = {};
+function setStep(name) {
+  const s = STEPS[name];
+  $("#stage").dataset.step = name;
+  $("#kicker").textContent = s.kicker;
+  const hl = $("#headline");
+  hl.classList.remove("rise"); void hl.offsetWidth; hl.innerHTML = s.headline; hl.style.setProperty("--d", ".9s"); hl.classList.add("rise");
+  const y = s.ytop ?? Y;
+  for (const k of Object.keys(W)) {
+    const el = nodeEl(k), x = s.nodes[k];
+    el.classList.toggle("fall", !!s.fall?.includes(k));
+    if (x != null) { el.style.left = x + "px"; el.style.top = y + "px"; el.classList.remove("gone"); }
+    else if (!s.fall?.includes(k)) el.classList.add("gone");
+  }
+  const want = new Set();
+  for (const [a, b, mode, label] of s.edges) {
+    const id = [a, b].sort().join("-"); want.add(id);
+    let e = edgeEls[id];
+    if (!e) {
+      e = edgeEls[id] = document.createElement("div");
+      e.innerHTML = `<div class="ln"></div><div class="tip l"></div><div class="tip r"></div><div class="el"></div>`;
+      e.style.opacity = 0; $("#edges").append(e);
+      const xa0 = s.nodes[a], xb0 = s.nodes[b];
+      e.style.left = (Math.min(xa0, xb0) + (xa0 < xb0 ? W[a] : W[b]) / 2 + 26) + "px"; e.style.width = "0px"; e.style.top = y + "px";
+      void e.offsetWidth;
+    }
+    const xa = s.nodes[a], xb = s.nodes[b], left = Math.min(xa, xb), right = Math.max(xa, xb);
+    const wl = xa < xb ? W[a] : W[b], wr = xa < xb ? W[b] : W[a];
+    const x1 = left + wl / 2 + 26, x2 = right - wr / 2 - 26;
+    const dir = mode.includes("both") ? "both" : ((mode.includes("fwd") === (xa < xb)) ? "fwd" : "back");
+    e.className = `edge ${mode.replace(/\bfwd\b|\bboth\b/g, "")} ${dir}`;
+    e.querySelector(".tip.l").style.display = dir === "fwd" ? "none" : "";
+    e.querySelector(".tip.r").style.display = dir === "back" ? "none" : "";
+    e.querySelector(".el").textContent = label;
+    Object.assign(e.style, { left: x1 + "px", width: Math.max(0, x2 - x1) + "px", top: y + "px", opacity: 1 });
+  }
+  for (const [id, e] of Object.entries(edgeEls)) if (!want.has(id)) e.style.opacity = 0;
+}
+// page counter during computer use
+let pageN = 1;
+setInterval(() => { if ($("#stage").dataset.step === "cu") { pageN = pageN % 14 + 1; $("#pageNo").textContent = `page ${pageN}/14`; } }, 700);
+
+// ---------- slides ----------
+const SLIDES = [
+  { scene: "title" },
+  { scene: "flow", step: "today" },
+  { scene: "flow", step: "cu" },
+  { scene: "flow", step: "webmcp" },
+  { scene: "flow", step: "mcp" },
+  { scene: "lost" },
+  { scene: "flow", step: "chat" },
+  { scene: "how" },
+];
+let cur = -1, lostTimers = [];
+function go(n, fromHash = false) {
+  if (n >= SLIDES.length) { location.href = "/shop"; return; }
+  n = Math.max(0, n);
+  if (n === cur) return;
+  const prev = SLIDES[cur], s = SLIDES[n];
+  cur = n;
+  document.querySelectorAll(".scene").forEach((el) => {
+    const on = el.dataset.scene === s.scene;
+    if (on && (!prev || prev.scene !== s.scene)) { el.classList.remove("play"); void el.offsetWidth; el.classList.add("play"); }
+    el.classList.toggle("on", on);
+    if (!on) el.classList.remove("play");
+  });
+  if (s.step) setStep(s.step); else $("#stage").dataset.step = "";
+  // what gets lost: photos turn into text, then the words get struck
+  lostTimers.forEach(clearTimeout); const lost = $(".lost"); lost.classList.remove("flip", "strike");
+  if (s.scene === "lost") lostTimers = [setTimeout(() => lost.classList.add("flip"), 1400), setTimeout(() => lost.classList.add("strike"), 2800)];
+  $("#prev").disabled = n === 0;
+  $("#count").textContent = `${n + 1} / ${SLIDES.length}`;
+  $("#progress").style.width = `${((n + 1) / SLIDES.length) * 100}%`;
+  if (!fromHash) history.replaceState(null, "", n ? `#${n + 1}` : location.pathname);
+}
+$("#prev").onclick = () => go(cur - 1);
+$("#next").onclick = () => go(cur + 1);
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  else if (e.key === "Home") go(0);
+  else if (e.key === "End") go(SLIDES.length - 1);
+  else if (e.key === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+});
+addEventListener("hashchange", () => go((parseInt(location.hash.slice(1)) || 1) - 1, true));
+
+function fit() {
+  const s = Math.min(innerWidth / 1600, innerHeight / 900);
+  $("#stage").style.transform = `scale(${s}) translate(-50%, -50%)`;
+}
+addEventListener("resize", fit); fit();
+go(Math.min(SLIDES.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1), true);
+</script>
+</body>
+</html>

@@ -70,9 +70,18 @@ A terminal can't render MCP Apps. The plugin therefore also starts the web serve
 ```
 
 **Tools:** `search_listings`, `get_listing`, `start_taste_session` (renders the board), `submit_feedback`,
-`refine_session`, `get_recommendations` (renders top 3 + moodboard), `save_taste_profile`, `get_taste_profile`,
-`update_taste_profile`, `list_attributes`. Two more (`board_get_state`, `board_get_cards`) are app-only: the
-board can call them, but the model never sees them, so photos never go into the model's context.
+`refine_session`, `get_recommendations` (renders the results loop), `show_listing` (one piece with photo, description
+and the agent's pitch), `show_top_picks` (3 side by side), `visualize_selection` (selected pieces as one mood picture),
+`draft_seller_message` (editable email composer; the user presses send), `contact_seller`, `save_taste_profile`,
+`get_taste_profile`, `update_taste_profile`, `list_attributes`. Four more (`board_get_state`, `board_get_cards`,
+`board_get_ranked`, `board_select`) are app-only: the board can call them, but the model never sees them, so photos
+never go into the model's context.
+
+**In-chat flow:** "Let's learn your taste. What do you like?" → swipe until 5 likes → a floating moodboard (the
+liked pieces orbit a blend of their colours and shapes; "Is this you?") → a search animation → the results loop
+(best match first; Select, Next, Back) → Done → visualize them together or write to the sellers. Every view can be
+previewed standalone: `/board?view=listing&id=…`, `view=top3&session=…`, `view=visualize&id=a,b`, `view=compose&id=…`,
+`view=results&session=…`.
 
 See **[docs/DESIGN.md](docs/DESIGN.md)** for the reasoning: why a database, how taste is captured, the options for visual support in Claude, and why `taste.md` alone isn't enough (it's a hybrid here).
 

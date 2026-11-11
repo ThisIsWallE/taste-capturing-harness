@@ -74,3 +74,25 @@ test("MCP server registers UI resource and app-only tools", async () => {
   assert.equal(tools["start_taste_session"]._meta.ui.resourceUri, "ui://taste/board.html");
   assert.deepEqual(tools["board_get_state"]._meta.ui.visibility, ["app"]);
 });
+
+test("in-chat views: listing, top picks, visualize, composer, results loop", async () => {
+  const st = await runTool("start_taste_session", { query: "Kommode" }, "web");
+  const sid = (st.data as any).state.session_id;
+  const top = await runTool("show_top_picks", { session_id: sid }, "web");
+  const picks = (top.data as any).picks;
+  assert.equal((top.data as any).view, "top3");
+  assert.equal(picks.length, 3);
+  const id = picks[0].listing.id;
+  const one = await runTool("show_listing", { listing_id: id, session_id: sid, pitch: "Passt." }, "web");
+  assert.equal((one.data as any).view, "listing");
+  assert.ok((one.data as any).listing.description !== undefined);
+  const ranked = await runTool("board_get_ranked", { session_id: sid, n: 10 }, "web");
+  assert.equal((ranked.data as any).items[0].rank, 1);
+  await runTool("board_select", { session_id: sid, listing_id: id, selected: true }, "web");
+  const again = await runTool("board_get_ranked", { session_id: sid, n: 5 }, "web");
+  assert.deepEqual((again.data as any).state.selected, [id]);
+  const viz = await runTool("visualize_selection", { listing_ids: [id] }, "web");
+  assert.equal((viz.data as any).items.length, 1);
+  const draft = await runTool("draft_seller_message", { drafts: [{ listing_id: id, message: "Hallo, noch da?" }] }, "web");
+  assert.equal((draft.data as any).drafts[0].message, "Hallo, noch da?");
+});

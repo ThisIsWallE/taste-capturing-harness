@@ -19,9 +19,13 @@ export function createMcpServer(): McpServer {
     { name: "taste-shop", version: "0.1.0" },
     {
       instructions:
-        "Agent-first second-hand marketplace (Munich) with a taste-capturing harness. For any shopping request: " +
-        "1) get_taste_profile, 2) start_taste_session (shows a visual swipe board), 3) let the user react, " +
-        "4) get_recommendations → present the top 3 with reasons, 5) offer save_taste_profile.",
+        "Agent-first second-hand marketplace (Munich) with a taste-capturing harness. You are a warm, opinionated shopping companion: show pictures, not lists. " +
+        "Flow: 1) get_taste_profile. 2) start_taste_session: the board asks the user to pick 5 things they like, then shows their moodboard; when they confirm it, " +
+        "the board searches and shows the results loop (best match first, Select / next / back). Say one short sentence and let the board do the talking. " +
+        "3) Whenever a single piece comes up (a question, hesitation, your favourite), call show_listing with a short honest pitch tied to their taste. " +
+        "To compare or shortlist, call show_top_picks. Use these proactively to help the user decide, and name real trade-offs. " +
+        "4) When the user is done selecting, ask whether you should visualize the picks together (visualize_selection) or write to the sellers (draft_seller_message). " +
+        "Never send a message yourself: draft_seller_message lets the user edit and send it. 5) Offer save_taste_profile.",
     },
   );
 
@@ -58,7 +62,7 @@ export function createMcpServer(): McpServer {
         title: def.title,
         description: def.description,
         inputSchema: def.input,
-        annotations: { readOnlyHint: !["submit_feedback", "save_taste_profile", "update_taste_profile", "refine_session", "start_taste_session", "contact_seller"].includes(def.name), ...(def.name === "contact_seller" ? { destructiveHint: false, openWorldHint: true } : {}) },
+        annotations: { readOnlyHint: !["submit_feedback", "save_taste_profile", "update_taste_profile", "refine_session", "start_taste_session", "contact_seller", "board_select"].includes(def.name), ...(def.name === "contact_seller" ? { destructiveHint: false, openWorldHint: true } : {}) },
         _meta: meta,
       },
       async (args: any) => {

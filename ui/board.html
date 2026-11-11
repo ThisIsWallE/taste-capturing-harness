@@ -8,99 +8,161 @@
   :root {
     --bg: #faf8f5; --bg2: #f1ece6; --card: #ffffff; --ink: #1e1b18; --muted: #7a726a; --line: #e6dfd6;
     --like: #2f9e6e; --love: #e2557a; --nope: #8b8580; --accent: #5b5bd6; --chip: #f3efe9; --shadow: 0 10px 30px rgba(40, 30, 20, .12);
-    --g1: #ffd9c7; --g2: #d9e4ff; --g3: #e3f5df;
+    --stage: #0e0d12; --stage-ink: #f4f1ff;
   }
   [data-theme="dark"] {
     --bg: #1b1a19; --bg2: #232120; --card: #2a2826; --ink: #f2eee9; --muted: #a59d94; --line: #3a3633; --chip: #34312e;
-    --shadow: 0 10px 30px rgba(0,0,0,.4); --g1: #4a2f28; --g2: #2a3150; --g3: #26382a;
+    --shadow: 0 10px 30px rgba(0,0,0,.4); --stage: #08080b;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 14px 16px 18px; }
-  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
-  header .q { color: var(--muted); }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 18px 16px 20px; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 16px; transition: transform .12s ease, opacity .2s; }
+  button:active { transform: scale(.96); }
+  button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  button:disabled { opacity: .35; cursor: default; }
+  .muted { color: var(--muted); }
   .spacer { flex: 1; }
-  .conf { display: flex; gap: 4px; align-items: center; color: var(--muted); font-size: 12px; }
-  .conf i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: inline-block; }
-  .conf i.on { background: var(--like); }
-  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; }
-  button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  button:disabled { opacity: .4; cursor: default; }
-  .iconbtn { padding: 4px 9px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .center { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+  @keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes fadeUp { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-  /* taste bubbles — Image Playground-like concept pills */
-  .bubbles { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; min-height: 30px; }
-  .bubble { display: inline-flex; gap: 6px; align-items: center; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; background: var(--chip); border: 1px solid var(--line); animation: pop .35s ease; }
-  .bubble.pos { background: linear-gradient(135deg, var(--g3), var(--g2)); }
-  .bubble.neg { text-decoration: line-through; color: var(--muted); }
-  .bubble b { font-weight: 600; }
-  .bubble .x { cursor: pointer; opacity: .5; }
-  .bubble .x:hover { opacity: 1; }
-  .hint { color: var(--muted); font-size: 12px; }
-  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  /* headline */
+  .hero { text-align: center; margin: 4px 0 14px; animation: fadeUp .4s ease; }
+  .hero h1 { font-size: 24px; line-height: 1.15; margin: 0; font-weight: 760; letter-spacing: -.02em; }
+  .hero h1 .soft { color: var(--muted); font-weight: 650; }
+  .hero .meta { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+  .topbar { position: absolute; right: 16px; top: 14px; display: flex; gap: 6px; }
+  .iconbtn { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; font-size: 14px; }
 
-  .main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; margin-top: 8px; }
-  @media (max-width: 700px) { .main { grid-template-columns: 1fr; } }
+  /* progress toward the moodboard */
+  .goal { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+  .goal i { width: 22px; height: 6px; border-radius: 99px; background: var(--line); transition: background .3s; }
+  .goal i.on { background: linear-gradient(90deg, #ff8fb1, #8f9bff); }
 
-  /* deck */
-  .deckArea { position: relative; }
-  .deck { position: relative; height: 450px; max-width: 460px; margin: 0 auto; }
-  .results-mood .collage { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
-  .results-mood .collage .tile.love { grid-column: auto; grid-row: auto; }
-  .card { position: absolute; inset: 0; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; touch-action: none; user-select: none; transition: transform .25s ease, opacity .25s ease; border: 1px solid var(--line); }
+  /* card deck (board + results) */
+  .deck { position: relative; height: 440px; max-width: 420px; margin: 0 auto; }
+  .card { position: absolute; inset: 0; background: var(--card); border-radius: 24px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; touch-action: none; user-select: none; transition: transform .28s ease, opacity .28s ease; border: 1px solid var(--line); }
   .card.behind { transform: scale(.95) translateY(12px); opacity: .7; pointer-events: none; }
   .card.behind2 { transform: scale(.9) translateY(24px); opacity: .35; pointer-events: none; }
-  .card .img { flex: 1; min-height: 0; background: var(--bg2) center/cover no-repeat; position: relative; }
-  .card .img img { width: 100%; height: 100%; object-fit: cover; object-position: center 75%; display: block; pointer-events: none; }
-  .card .meta { padding: 10px 14px 12px; }
-  .card .title { font-weight: 650; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .sub { color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; }
-  .card .price { color: var(--ink); font-weight: 600; }
-  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-  .chip { font-size: 11.5px; padding: 3px 8px; border-radius: 999px; background: var(--chip); border: 1px solid transparent; cursor: pointer; }
-  .chip.blame { border-color: var(--love); color: var(--love); text-decoration: line-through; }
-  .stamp { position: absolute; top: 18px; padding: 4px 12px; border: 3px solid; border-radius: 10px; font-weight: 800; font-size: 22px; letter-spacing: .05em; opacity: 0; transform: rotate(-12deg); }
+  .card.enterLeft { animation: enterLeft .28s ease; }
+  @keyframes enterLeft { from { transform: translateX(-480px) rotate(-14deg); opacity: 0; } }
+  .card .img { flex: 1; min-height: 0; background: var(--bg2); position: relative; }
+  .card .img img { width: 100%; height: 100%; object-fit: cover; object-position: center 70%; display: block; pointer-events: none; }
+  .card .meta { padding: 12px 16px 14px; }
+  .title { font-weight: 680; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .price { color: var(--ink); font-weight: 650; }
+  .desc { font-size: 13px; color: var(--muted); margin-top: 6px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .desc.l3 { -webkit-line-clamp: 3; }
+  .desc.open { -webkit-line-clamp: unset; }
+  .why { font-size: 12.5px; margin-top: 6px; }
+  .rank { position: absolute; left: 12px; top: 12px; background: rgba(20,18,16,.78); color: #fff; backdrop-filter: blur(6px); border-radius: 999px; padding: 4px 10px; font-weight: 650; font-size: 12px; }
+  .rank.best { background: linear-gradient(90deg, #ff6f9c, #7d7dff); }
+  .selmark { position: absolute; right: 12px; top: 12px; background: var(--like); color: #fff; border-radius: 999px; padding: 4px 10px; font-weight: 650; font-size: 12px; animation: pop .3s ease; }
+  .stamp { position: absolute; top: 18px; padding: 4px 12px; border: 3px solid; border-radius: 10px; font-weight: 800; font-size: 22px; letter-spacing: .05em; opacity: 0; transform: rotate(-12deg); background: rgba(255,255,255,.75); }
   .stamp.like { left: 18px; color: var(--like); }
   .stamp.nope { right: 18px; color: var(--nope); transform: rotate(12deg); }
   .stamp.love { left: 50%; translate: -50% 0; color: var(--love); transform: rotate(0); }
-  .controls { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
-  .controls.swipe button { width: 52px; height: 52px; border-radius: 50%; font-size: 20px; padding: 0; box-shadow: var(--shadow); }
-  .controls.swipe .small { width: 40px; height: 40px; font-size: 15px; align-self: center; }
-  .progress { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
-  .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); text-align: center; border: 2px dashed var(--line); border-radius: 22px; padding: 20px; }
+  .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); text-align: center; border: 2px dashed var(--line); border-radius: 24px; padding: 20px; }
+  .controls { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 16px; }
+  .round { width: 56px; height: 56px; border-radius: 50%; font-size: 22px; padding: 0; box-shadow: var(--shadow); display: grid; place-items: center; }
+  .round.small { width: 42px; height: 42px; font-size: 16px; }
+  .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 10px; }
 
-  /* moodboard */
-  .mood { background: linear-gradient(160deg, var(--g1), var(--g2) 55%, var(--g3)); border-radius: 22px; padding: 12px; min-height: 200px; }
-  .mood h2 { font-size: 13px; margin: 0 0 8px; font-weight: 650; display: flex; justify-content: space-between; }
-  .collage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .collage .tile { aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--card); position: relative; animation: pop .4s ease; }
-  .collage .tile.love { grid-column: span 2; grid-row: span 2; }
-  .collage .tile img { width: 100%; height: 100%; object-fit: cover; }
-  .collage .tile .h { position: absolute; right: 5px; top: 3px; font-size: 13px; }
-  .palette { display: flex; gap: 4px; margin-top: 10px; }
-  .palette i { flex: 1; height: 16px; border-radius: 6px; border: 1px solid rgba(0,0,0,.08); }
-  .summary { font-size: 12.5px; margin-top: 8px; }
-  .mood .emptyMood { color: var(--muted); font-size: 12.5px; padding: 20px 6px; text-align: center; }
+  /* the stage: Image-Playground-like moodboard */
+  .stage { position: relative; height: 400px; border-radius: 28px; background: radial-gradient(120% 90% at 50% 50%, #1a1724 0%, var(--stage) 70%); overflow: hidden; color: var(--stage-ink); animation: fadeUp .45s ease; }
+  .halo { position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; translate: -50% -50%; border-radius: 50%; filter: blur(46px); opacity: .75; animation: breathe 6s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(.92); } 50% { transform: scale(1.06); } }
+  .orb { position: absolute; left: 50%; top: 50%; width: 176px; height: 176px; translate: -50% -50%; border-radius: 50%; overflow: hidden; z-index: 3;
+         box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset, 0 0 40px rgba(255,255,255,.18); animation: wobble 9s ease-in-out infinite; }
+  @keyframes wobble { 0%, 100% { border-radius: 50% 48% 52% 50%; } 33% { border-radius: 46% 54% 48% 52%; } 66% { border-radius: 54% 46% 52% 48%; } }
+  .orb .swirl { position: absolute; inset: -30%; animation: spin 22s linear infinite; }
+  .orb .swirl.rev { animation-direction: reverse; animation-duration: 30s; }
+  .orb .swirl img { position: absolute; width: 62%; height: 62%; object-fit: cover; filter: blur(2.5px) saturate(1.7) contrast(1.08); opacity: .92; border-radius: 46% 54% 50% 50%; }
+  .orb .melt { position: absolute; inset: 0; backdrop-filter: blur(5px) saturate(1.3); -webkit-backdrop-filter: blur(5px) saturate(1.3); }
+  .orb .gloss { position: absolute; inset: 0; background: radial-gradient(60% 50% at 35% 25%, rgba(255,255,255,.45), transparent 60%); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ray { position: absolute; height: 22px; transform-origin: 0 50%; filter: blur(8px); opacity: .55; z-index: 1; border-radius: 99px; }
+  .float { position: absolute; z-index: 4; translate: -50% -50%; text-align: center; animation: bob 5s ease-in-out infinite alternate; transition: left .9s cubic-bezier(.6,0,.3,1), top .9s cubic-bezier(.6,0,.3,1), opacity .9s, transform .9s; }
+  .float .ph { width: 74px; height: 74px; border-radius: 50%; overflow: hidden; margin: 0 auto; box-shadow: 0 0 0 2px rgba(255,255,255,.55), 0 0 26px var(--c, rgba(255,255,255,.3)); animation: pop .5s ease backwards; }
+  .float.love .ph { width: 92px; height: 92px; }
+  .float .ph img { width: 100%; height: 100%; object-fit: cover; }
+  .float .lab { font-size: 11.5px; margin-top: 6px; color: rgba(255,255,255,.88); max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  @keyframes bob { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
+  .pill { position: absolute; z-index: 4; translate: -50% -50%; background: rgba(255,255,255,.9); color: #1b1a1f; font-weight: 700; font-size: 13px; padding: 7px 14px; border-radius: 999px; box-shadow: 0 0 24px rgba(255,170,220,.45); animation: bob 6s ease-in-out infinite alternate-reverse; transition: opacity .6s; }
+  .pill .minus { position: absolute; left: -9px; top: -9px; width: 22px; height: 22px; border-radius: 50%; background: #2c2a31; color: #fff; display: grid; place-items: center; font-size: 15px; line-height: 1; cursor: pointer; border: 1px solid rgba(255,255,255,.3); }
+  .stage .caption { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12.5px; color: rgba(255,255,255,.7); z-index: 5; padding: 0 16px; }
+  .ring { position: absolute; left: 50%; top: 50%; width: 176px; height: 176px; translate: -50% -50%; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); opacity: 0; z-index: 2; }
+  .stage.searching .ring { animation: ring 1.8s ease-out infinite; }
+  .stage.searching .ring:nth-of-type(2) { animation-delay: .6s; }
+  .stage.searching .ring:nth-of-type(3) { animation-delay: 1.2s; }
+  @keyframes ring { from { transform: scale(1); opacity: .6; } to { transform: scale(2.6); opacity: 0; } }
+  .stage.searching .orb { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { scale: 1; } 50% { scale: 1.12; } }
+  .stage.searching .float { opacity: 0; transform: scale(.2); }
+  .stage.searching .pill, .stage.searching .ray { opacity: 0; transition: opacity .5s; }
+  .stage .status { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; z-index: 5; font-weight: 650; font-size: 15px; }
+  .stage .status small { display: block; font-weight: 400; font-size: 12.5px; color: rgba(255,255,255,.65); margin-top: 3px; }
+  .shimmer { background: linear-gradient(90deg, #fff 0%, #ffb3d1 30%, #b9c0ff 60%, #fff 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 2s linear infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .summary { text-align: center; font-size: 14px; margin: 14px auto 0; max-width: 520px; }
+  .ask { text-align: center; font-size: 19px; font-weight: 740; letter-spacing: -.01em; margin: 16px 0 10px; }
 
-  /* results */
-  .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
-  .rcard { background: var(--card); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); display: flex; flex-direction: column; }
-  .rcard .img { aspect-ratio: 4/3; position: relative; background: var(--bg2); }
-  .rcard .img img { width: 100%; height: 100%; object-fit: cover; }
-  .rcard .rank { position: absolute; left: 10px; top: 10px; background: var(--ink); color: var(--bg); border-radius: 999px; width: 28px; height: 28px; display: grid; place-items: center; font-weight: 700; }
-  .rcard .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-  .rcard .why { font-size: 12px; }
-  .rcard .why span { display: inline-block; background: var(--chip); padding: 2px 7px; border-radius: 999px; margin: 2px 3px 0 0; }
-  .rcard .why .neg { color: var(--muted); }
-  .rcard a { color: var(--accent); font-size: 12.5px; }
-  .toast { position: fixed; left: 50%; bottom: 16px; translate: -50% 0; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 12.5px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  /* selection tray */
+  .tray { display: flex; align-items: center; gap: 8px; margin: 14px auto 0; max-width: 420px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); animation: fadeUp .3s ease; }
+  .tray .th { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; margin-left: -10px; border: 2px solid var(--card); animation: pop .3s ease; }
+  .tray .th:first-of-type { margin-left: 0; }
+  .tray .th img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* listing view */
+  .lv { background: var(--card); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow); animation: fadeUp .35s ease; }
+  .lv .img { aspect-ratio: 4/3; max-height: 420px; width: 100%; background: var(--bg2); position: relative; }
+  .lv .img img { width: 100%; height: 100%; object-fit: cover; }
+  .lv .body { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .lv h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+  .pitch { background: linear-gradient(135deg, rgba(255,143,177,.14), rgba(143,155,255,.16)); border-radius: 16px; padding: 10px 14px; font-size: 14px; }
+  .pitch b { display: block; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  .more { color: var(--accent); cursor: pointer; font-size: 12.5px; background: none; border: 0; padding: 0; }
+
+  /* top 3 */
+  .h2 { font-size: 20px; font-weight: 740; letter-spacing: -.01em; margin: 0 0 12px; text-align: center; }
+  .top3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .pick { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow); transition: opacity .3s, transform .3s, box-shadow .3s; animation: fadeUp .35s ease backwards; }
+  .pick .img { aspect-ratio: 1; position: relative; background: var(--bg2); overflow: hidden; }
+  .pick .img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pick .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .pick .note { font-size: 12.5px; color: var(--muted); flex: 1; }
+  .pick button { margin-top: 8px; }
+  .pick.chosen { box-shadow: 0 0 0 2px var(--like), var(--shadow); }
+  .top3.decided .pick:not(.chosen) { opacity: .45; transform: scale(.97); }
+
+  /* composer */
+  .mail { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: 14px; animation: fadeUp .35s ease; }
+  .mail .line { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .mail .lbl { color: var(--muted); width: 56px; flex: none; }
+  .mail input, .mail textarea { font: inherit; color: var(--ink); background: transparent; border: 0; outline: none; width: 100%; }
+  .mail .att { display: flex; gap: 10px; align-items: center; margin: 12px 16px 0; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); width: fit-content; max-width: calc(100% - 32px); }
+  .mail .att img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+  .mail .att .t { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mail textarea { padding: 12px 16px; min-height: 150px; resize: none; line-height: 1.5; font-size: 14px; }
+  .mail .foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px 16px; border-top: 1px solid var(--line); }
+  .mail .foot input { font-size: 13px; padding: 8px 0; }
+  .send { width: 40px; height: 40px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--ink); color: var(--bg); border: 0; flex: none; }
+  .send svg { width: 18px; height: 18px; }
+  .sent { padding: 18px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .sent .ok { width: 30px; height: 30px; border-radius: 50%; background: var(--like); color: #fff; display: grid; place-items: center; animation: pop .3s ease; }
+
+  .toast { position: fixed; left: 50%; bottom: 16px; translate: -50% 0; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 12.5px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
   .toast.on { opacity: .92; }
   .loading { color: var(--muted); padding: 40px; text-align: center; }
+  @media (max-width: 520px) { .deck { height: 400px; } .stage { height: 360px; } .float .ph { width: 60px; height: 60px; } .float.love .ph { width: 74px; height: 74px; } .orb, .ring { width: 140px; height: 140px; } }
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><div class="loading">Loading taste board…</div></div>
+<div class="wrap" id="app"><div class="loading">Loading…</div></div>
 <div class="toast" id="toast"></div>
 <script>
 (() => {
@@ -137,6 +199,16 @@
     return j.data || {};
   }
 
+  /** Hand a turn to the agent (a user message in the chat). Standalone there is no agent, so run the fallback instead. */
+  function askAgent(text, fallback) {
+    if (inHost) { rpc("ui/message", { role: "user", content: [{ type: "text", text }] }).catch(() => fallback && fallback()); toast("Sent to the chat"); }
+    else if (fallback) fallback();
+  }
+  function tellModel(text, structured) {
+    if (!inHost) return;
+    rpc("ui/update-model-context", { content: [{ type: "text", text }], ...(structured ? { structuredContent: structured } : {}) }).catch(() => {});
+  }
+
   window.addEventListener("message", (e) => {
     const m = e.data;
     if (!m || m.jsonrpc !== "2.0") return;
@@ -161,136 +233,258 @@
   // ------------------------------------------------------------------
   // State
   // ------------------------------------------------------------------
-  const S = { view: "loading", state: null, cards: {}, deck: [], i: 0, roundFb: [], blame: new Set(), mood: null, results: null, busy: false, sentResults: false };
+  const MOOD_AT = 5; // likes before the moodboard appears
+  const S = {
+    view: "loading", state: null, cards: {}, deck: [], i: 0, roundFb: [], mood: null, busy: false,
+    moodAt: 0,                      // likes count when the moodboard was last shown
+    ranked: [], ri: 0, hist: [],    // results loop
+    selected: [],                   // listing ids the user selected
+    ctx: null,                      // payload of listing / top3 / visualize / compose views
+  };
   const $app = document.getElementById("app");
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1800); }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const img = (id) => (S.cards[id] && S.cards[id].image) || "";
+  const short = (t, n = 22) => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+  const sentence = (labels) => labels.length ? labels.slice(0, -1).join(", ") + (labels.length > 1 ? " and " : "") + labels.at(-1) : "";
 
   async function onToolResult(result) {
     const sc = (result && result.structuredContent) || {};
     log("tool-result", sc);
+    S.ctx = sc;
+    switch (sc.view) {
+      case "listing": await ensureCards([sc.listing.id]); return show("listing");
+      case "top3": await ensureCards(sc.picks.map((p) => p.listing.id)); return show("top3");
+      case "visualize": await ensureCards(sc.items.map((i) => i.id)); return show("visualize");
+      case "compose": await ensureCards(sc.drafts.map((d) => d.listing.id)); sc.drafts.forEach((d) => (d.sent = false)); return show("compose");
+      case "results": S.state = sc.state; S.selected = sc.state.selected || []; return openResults(false);
+    }
     if (!sc.state) { $app.innerHTML = `<div class="loading">${esc((result.content || [])[0]?.text || "No session.")}</div>`; return; }
-    if (sc.view === "results") { S.state = sc.state; S.results = sc.results; S.mood = sc.moodboard; S.view = "results"; await ensureCards([...sc.results.map((r) => r.listing.id), ...sc.moodboard.pinned.map((p) => p.id)]); render(); return; }
     await loadSession(sc.state.session_id, sc.state.batch);
   }
 
   async function loadSession(sessionId, batch) {
     const d = await callTool("board_get_state", { session_id: sessionId, ...(batch && batch.length ? { batch_ids: batch } : {}) });
     S.state = d.state; S.mood = d.moodboard; Object.assign(S.cards, d.cards);
+    S.selected = d.state.selected || [];
     const seen = new Set(Object.keys(d.state.signals || {}));
     S.deck = d.state.batch.filter((id) => !seen.has(id)); S.i = 0; S.roundFb = [];
-    S.view = "board"; render();
+    show("board");
   }
 
   async function ensureCards(ids) {
-    const missing = ids.filter((id) => !S.cards[id] || !S.cards[id].image || !String(S.cards[id].image).startsWith("data:") && !String(S.cards[id].image).startsWith("http"));
+    const ok = (c) => c && c.image && (String(c.image).startsWith("data:") || String(c.image).startsWith("http") || !inHost);
+    const missing = [...new Set(ids)].filter((id) => !ok(S.cards[id]));
     if (!missing.length) return;
     const d = await callTool("board_get_cards", { ids: missing });
     Object.assign(S.cards, d.cards);
   }
 
+  function show(view) { S.view = view; render(); }
+
   // ------------------------------------------------------------------
-  // Actions
+  // Step 1: swipe until we know 5 things you like
   // ------------------------------------------------------------------
+  function likesTotal() {
+    const sig = { ...(S.state?.signals || {}) };
+    for (const f of S.roundFb) sig[f.listing_id] = f.signal;
+    return Object.values(sig).filter((s) => s === "like" || s === "love").length;
+  }
+
   async function react(signal) {
     if (S.busy || S.view !== "board") return;
     const id = S.deck[S.i];
     if (!id) return;
-    const fb = { listing_id: id, signal };
-    if (signal === "dislike" && S.blame.size) fb.reasons = [...S.blame];
-    S.roundFb.push(fb); S.blame = new Set();
-    // optimistic local moodboard
-    if (signal === "love" || signal === "like") { S.mood.pinned = [...S.mood.pinned.filter((p) => p.id !== id), { id, love: signal === "love" }]; }
+    S.roundFb.push({ listing_id: id, signal });
+    if (signal === "love" || signal === "like") S.mood.pinned = [...S.mood.pinned.filter((p) => p.id !== id), { id, love: signal === "love" }];
     animateOut(signal);
     S.i++;
-    setTimeout(async () => {
-      if (S.i >= S.deck.length) await submitRound(true);
-      else render();
-    }, 230);
+    await sleep(240);
+    const likes = likesTotal();
+    const reactions = S.state.reactions + S.roundFb.length;
+    if (likes >= S.moodAt + MOOD_AT) return revealMood();
+    if (S.i >= S.deck.length) {
+      if (S.moodAt === 0 && likes >= 2 && reactions >= 14) return revealMood();
+      return submitRound(true);
+    }
+    render();
   }
 
   function undo() {
-    if (!S.i || S.busy) return;
+    if (!S.roundFb.length || S.busy) return;
     S.i--; const fb = S.roundFb.pop();
-    if (fb) S.mood.pinned = S.mood.pinned.filter((p) => p.id !== fb.listing_id);
+    S.mood.pinned = S.mood.pinned.filter((p) => p.id !== fb.listing_id);
     render();
   }
 
   async function submitRound(next) {
-    if (!S.roundFb.length && next) return;
     S.busy = true; render();
     try {
       const d = await callTool("submit_feedback", { session_id: S.state.session_id, feedback: S.roundFb, next_batch: next });
       S.roundFb = [];
-      if (next) {
-        toast(`Round ${d.state.round} · learned from ${d.state.reactions} reactions`);
-        await loadSession(d.state.session_id, d.state.batch);
-        pushContext();
-      } else { S.state = d.state; }
+      if (next) await loadSession(d.state.session_id, d.state.batch);
+      else S.state = { ...d.state, batch: S.state.batch };
+      pushContext();
     } catch (e) { toast("Error: " + e.message); }
     S.busy = false; render();
   }
 
-  async function showTop() {
-    S.busy = true; render();
+  // ------------------------------------------------------------------
+  // Step 2: the moodboard — is this you?
+  // ------------------------------------------------------------------
+  async function revealMood() {
+    S.busy = true;
     try {
       if (S.roundFb.length) await submitRound(false);
-      const d = await callTool("get_recommendations", { session_id: S.state.session_id, k: 3 });
-      S.results = d.results; S.mood = d.moodboard; S.state = d.state;
-      await ensureCards([...d.results.map((r) => r.listing.id), ...d.moodboard.pinned.map((p) => p.id)]);
-      S.view = "results";
-      if (inHost && !S.sentResults) {
-        S.sentResults = true;
-        const lines = d.results.map((r) => `${r.rank}. ${r.listing.title} (${r.listing.price}) [${r.listing.id}]`).join("\n");
-        rpc("ui/message", { role: "user", content: [{ type: "text", text: `I'm done swiping (session ${S.state.session_id}). My board's top 3:\n${lines}\nMy taste: ${d.moodboard.summary}\nPlease call get_recommendations for session ${S.state.session_id} so the picks show up with their photos, walk me through them, and ask whether to save this to my taste profile.` }] }).catch(() => {});
-      }
+      const rest = S.deck.slice(S.i);
+      const d = await callTool("board_get_state", { session_id: S.state.session_id, ...(rest.length ? { batch_ids: rest } : {}) });
+      S.state = { ...d.state, batch: S.state.batch }; S.mood = d.moodboard; Object.assign(S.cards, d.cards);
+      S.moodAt = likesTotal();
     } catch (e) { toast("Error: " + e.message); }
-    S.busy = false; render();
+    S.busy = false;
+    show("mood");
   }
 
-  async function dropBubble(key, wasPositive) {
-    // clicking ✕ on a learned bubble = "no, that's not me" → turns into an explicit avoid / un-prefer
+  function keepSwiping() {
+    if (S.i >= S.deck.length) {
+      callTool("submit_feedback", { session_id: S.state.session_id, feedback: [], next_batch: true }).then((d) => loadSession(d.state.session_id, d.state.batch)).catch((e) => toast(e.message));
+    } else show("board");
+  }
+
+  async function dropPill(key) {
     try {
-      const d = await callTool("refine_session", { session_id: S.state.session_id, ...(wasPositive ? { avoid: [key] } : { prefer: [key] }) });
+      const d = await callTool("refine_session", { session_id: S.state.session_id, avoid: [key] });
       S.state = { ...S.state, ...d.state, batch: S.state.batch };
-      toast(wasPositive ? `Got it — less “${key.split("=")[1]}”` : `OK — “${key.split("=")[1]}” is back in`);
-      pushContext(); render();
+      toast(`Got it — less “${key.split("=")[1].replace(/-/g, " ")}”`);
+      const m = await callTool("board_get_state", { session_id: S.state.session_id, batch_ids: S.deck.slice(S.i) });
+      S.mood = m.moodboard; pushContext(); render();
     } catch (e) { toast(e.message); }
   }
 
   function pushContext() {
-    if (!inHost || !S.state) return;
-    const t = S.state.taste;
-    rpc("ui/update-model-context", {
-      content: [{ type: "text", text: `Taste board ${S.state.session_id}: ${S.state.reactions} reactions so far. Likes: ${t.likes.map((x) => x.key).join(", ") || "–"}. Dislikes: ${t.dislikes.map((x) => x.key).join(", ") || "–"}. Confidence: ${S.state.confidence.level}.` }],
-      structuredContent: { session_id: S.state.session_id, taste: t, confidence: S.state.confidence },
-    }).catch(() => {});
+    if (!S.state) return;
+    const t = S.state.taste || { likes: [], dislikes: [] };
+    tellModel(`Taste board ${S.state.session_id}: ${S.state.reactions ?? 0} reactions. Likes: ${t.likes.map((x) => x.key).join(", ") || "–"}. Dislikes: ${t.dislikes.map((x) => x.key).join(", ") || "–"}. Selected: ${S.selected.join(", ") || "none"}.`,
+      { session_id: S.state.session_id, taste: t, selected: S.selected });
+  }
+
+  // ------------------------------------------------------------------
+  // Step 3: search animation → results loop
+  // ------------------------------------------------------------------
+  async function confirmMood() {
+    show("search");
+    requestAnimationFrame(() => document.querySelector(".stage")?.classList.add("searching"));
+    tellModel(`The user confirmed their moodboard in session ${S.state.session_id}: ${S.mood?.summary || ""}. The board now shows the results loop; they select pieces there.`);
+    await openResults(true);
+  }
+
+  async function openResults(animated) {
+    const t0 = performance.now();
+    if (!animated) { $app.innerHTML = `<div class="loading">Finding your matches…</div>`; }
+    try {
+      const d = await callTool("board_get_ranked", { session_id: S.state.session_id, n: 30 });
+      S.ranked = d.items; S.mood = d.moodboard; S.state = { ...S.state, ...d.state };
+      S.selected = d.state.selected || S.selected;
+      S.ri = 0; S.hist = [];
+      await ensureCards(S.ranked.slice(0, 4).map((r) => r.listing.id));
+    } catch (e) { toast("Error: " + e.message); }
+    if (animated) await sleep(Math.max(0, 2600 - (performance.now() - t0)));
+    show("results");
+    prefetch();
+  }
+
+  function prefetch() {
+    const ids = [1, 2, 3, 4].map((k) => S.ranked[(S.ri + k) % S.ranked.length]?.listing.id).filter(Boolean);
+    ensureCards(ids).then(() => { if (S.view === "results") { /* refresh the cards behind without re-animating */ const b = document.querySelectorAll(".card.behind img, .card.behind2 img"); if ([...b].some((x) => !x.getAttribute("src"))) render(); } }).catch(() => {});
+  }
+
+  function nextResult(dir = "left") {
+    if (!S.ranked.length) return;
+    animateOut(dir === "left" ? "dislike" : "like");
+    S.hist.push(S.ri);
+    S.ri = (S.ri + 1) % S.ranked.length;
+    if (S.ri === 0) toast(`That's all ${S.ranked.length} — back to your best match`);
+    setTimeout(() => { render(); prefetch(); }, 220);
+  }
+
+  function prevResult() {
+    if (!S.hist.length) return;
+    S.ri = S.hist.pop();
+    render("enterLeft");
+  }
+
+  async function toggleSelect(id, on) {
+    const was = S.selected.includes(id);
+    if (on === undefined) on = !was;
+    S.selected = on ? [...new Set([...S.selected, id])] : S.selected.filter((x) => x !== id);
+    if (S.state?.session_id) callTool("board_select", { session_id: S.state.session_id, listing_id: id, selected: on }).catch(() => {});
+    await ensureCards([id]);
+    pushContext();
+    return on;
+  }
+
+  async function selectCurrent() {
+    const r = S.ranked[S.ri]; if (!r) return;
+    const on = await toggleSelect(r.listing.id);
+    if (on) { toast("Selected ✓"); nextResult("right"); } else render();
+  }
+
+  // ------------------------------------------------------------------
+  // Step 4: done → visualize or write to the sellers
+  // ------------------------------------------------------------------
+  const selCards = () => S.selected.map((id) => S.cards[id] || S.ranked.find((r) => r.listing.id === id)?.listing).filter(Boolean);
+
+  function goVisualize(ids = S.selected) {
+    const list = ids.map((id) => `${S.cards[id]?.title || id} [${id}]`).join("; ");
+    askAgent(`Please visualize my selected pieces together (visualize_selection with listing_ids ${JSON.stringify(ids)}${S.state?.session_id ? `, session_id "${S.state.session_id}"` : ""}): ${list}.`,
+      async () => { const d = await callTool("visualize_selection", { listing_ids: ids, session_id: S.state?.session_id }); S.ctx = d; await ensureCards(ids); show("visualize"); });
+  }
+  function goWrite(ids = S.selected) {
+    const list = ids.map((id) => `${S.cards[id]?.title || id} [${id}]`).join("; ");
+    askAgent(`Please write to the seller${ids.length > 1 ? "s" : ""} of my selected piece${ids.length > 1 ? "s" : ""} and open the drafts with draft_seller_message so I can edit and send: ${list}.`,
+      async () => {
+        const drafts = ids.map((id) => ({ listing_id: id, message: `Hallo,\n\nich interessiere mich für „${S.cards[id]?.title || "den Artikel"}“. Ist er noch verfügbar? Ich könnte ihn diese Woche abholen.\n\nViele Grüße` }));
+        const d = await callTool("draft_seller_message", { drafts }); S.ctx = d; d.drafts.forEach((x) => (x.sent = false)); await ensureCards(ids); show("compose");
+      });
+  }
+
+  async function sendDraft(k) {
+    const d = S.ctx.drafts[k];
+    const box = document.querySelector(`.mail[data-k="${k}"]`);
+    const message = box.querySelector("textarea").value.trim();
+    if (!message) return toast("The message is empty");
+    try {
+      await callTool("contact_seller", { listing_id: d.listing.id, message, ...(S.ctx.name ? { name: S.ctx.name } : {}) });
+      d.sent = true; d.message = message;
+      tellModel(`The user sent this message to ${d.seller.name}, the seller of ${d.listing.title} [${d.listing.id}]: "${message}"`);
+      render();
+    } catch (e) { toast("Not sent: " + e.message); }
   }
 
   // ------------------------------------------------------------------
   // Swipe gestures
   // ------------------------------------------------------------------
   let drag = null;
-  function bindDrag(el) {
+  function bindDrag(el, onSwipe, allowUp) {
     el.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".chip")) return;
-      drag = { x: e.clientX, y: e.clientY, el }; el.setPointerCapture(e.pointerId); el.style.transition = "none";
+      if (e.target.closest("button")) return;
+      drag = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); el.style.transition = "none";
     });
     el.addEventListener("pointermove", (e) => {
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
-      el.querySelector(".stamp.like").style.opacity = Math.max(0, dx / 110);
-      el.querySelector(".stamp.nope").style.opacity = Math.max(0, -dx / 110);
-      el.querySelector(".stamp.love").style.opacity = Math.max(0, -dy / 110 - Math.abs(dx) / 200);
+      el.style.transform = `translate(${dx}px, ${allowUp ? dy : dy / 4}px) rotate(${dx / 18}deg)`;
+      const st = (c, v) => { const s = el.querySelector(".stamp." + c); if (s) s.style.opacity = Math.max(0, v); };
+      st("like", dx / 110); st("nope", -dx / 110); if (allowUp) st("love", -dy / 110 - Math.abs(dx) / 200);
     });
     const end = (e) => {
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = null;
       el.style.transition = "";
-      if (dy < -110 && Math.abs(dx) < 120) react("love");
-      else if (dx > 110) react("like");
-      else if (dx < -110) react("dislike");
+      if (allowUp && dy < -110 && Math.abs(dx) < 120) onSwipe("up");
+      else if (dx > 110) onSwipe("right");
+      else if (dx < -110) onSwipe("left");
       else { el.style.transform = ""; el.querySelectorAll(".stamp").forEach((s) => (s.style.opacity = 0)); }
     };
     el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
@@ -302,88 +496,274 @@
     el.style.transform = t; el.style.opacity = 0;
   }
   document.addEventListener("keydown", (e) => {
-    if (S.view !== "board") return;
-    if (e.key === "ArrowRight") react("like");
-    else if (e.key === "ArrowLeft") react("dislike");
-    else if (e.key === "ArrowUp") react("love");
-    else if (e.key === "ArrowDown") react("skip");
-    else if (e.key === "Backspace") undo();
+    if (e.target.closest && e.target.closest("input, textarea")) return;
+    if (S.view === "board") {
+      if (e.key === "ArrowRight") react("like");
+      else if (e.key === "ArrowLeft") react("dislike");
+      else if (e.key === "ArrowUp") react("love");
+      else if (e.key === "ArrowDown") react("skip");
+      else if (e.key === "Backspace") undo();
+    } else if (S.view === "results") {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") nextResult(e.key === "ArrowRight" ? "right" : "left");
+      else if (e.key === "Backspace") prevResult();
+      else if (e.key === "Enter") selectCurrent();
+    }
   });
+
+  // ------------------------------------------------------------------
+  // Render helpers
+  // ------------------------------------------------------------------
+  const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`;
+
+  function deckCard(c, cls, extra = "", why = "") {
+    if (!c) return "";
+    return `<div class="card ${cls}" data-id="${esc(c.id)}">
+      <div class="img">${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}${extra}
+        <span class="stamp like">LIKE</span><span class="stamp nope">NOPE</span><span class="stamp love">LOVE</span></div>
+      <div class="meta"><div class="title">${esc(c.title)}</div>
+        <div class="sub"><span class="price">${esc(c.price)}</span><span>${esc(c.location)}</span></div>
+        ${c.description ? `<div class="desc">${esc(c.description)}</div>` : ""}${why}</div></div>`;
+  }
+
+  /** The Image-Playground-like stage: items float around an orb that blends their colours and shapes. */
+  function stageHtml(items, opts = {}) {
+    const pal = (opts.palette && opts.palette.length ? opts.palette : items.map((it) => S.cards[it.id]?.palette).filter(Boolean));
+    const cols = pal.length ? pal : ["#ff8fb1", "#8f9bff", "#ffd58f"];
+    const halo = `radial-gradient(circle at 35% 40%, ${cols[0]} 0%, transparent 55%), radial-gradient(circle at 65% 60%, ${cols[1 % cols.length]} 0%, transparent 55%), radial-gradient(circle at 50% 30%, ${cols[2 % cols.length]} 0%, transparent 50%), radial-gradient(circle, #ff6fa5 0%, transparent 65%)`;
+    const blend = items.slice(0, 6).map((it, k) => img(it.id) ? `<img src="${esc(img(it.id))}" style="left:${[0, 30, 15, 40, 5, 25][k]}%;top:${[0, 10, 35, 30, 20, 0][k]}%" alt="">` : "").join("");
+    const conic = `conic-gradient(from 0deg, ${[...cols, cols[0]].join(", ")})`;
+    return `<div class="stage" id="stage">
+      <div class="halo" style="background:${halo}"></div>
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="orb"><div class="swirl" style="background:${conic};filter:blur(18px)"></div><div class="swirl rev">${blend}</div><div class="melt"></div><div class="gloss"></div></div>
+      ${items.map((it) => `<div class="float ${it.love ? "love" : ""}" data-id="${esc(it.id)}"><div class="ph" style="--c:${esc(S.cards[it.id]?.palette || "#fff")}">${img(it.id) ? `<img src="${esc(img(it.id))}" alt="">` : ""}</div><div class="lab">${esc(short(S.cards[it.id]?.title))}</div></div>`).join("")}
+      ${(opts.pills || []).map((p) => `<div class="pill" data-key="${esc(p.key)}">${opts.removable ? `<span class="minus" data-drop="${esc(p.key)}" title="Not me">−</span>` : ""}${esc(p.label)}</div>`).join("")}
+      ${opts.status ? `<div class="status">${opts.status}</div>` : ""}
+    </div>`;
+  }
+
+  /** Place floats and pills around the orb (needs real pixel sizes), and draw a light ray from each item to the centre. */
+  function layoutStage() {
+    const st = document.getElementById("stage"); if (!st) return;
+    const W = st.clientWidth, H = st.clientHeight, cx = W / 2, cy = H / 2 - 6;
+    const floats = [...st.querySelectorAll(".float")], pills = [...st.querySelectorAll(".pill")];
+    const rx = Math.min(W * 0.37, 250), ry = Math.min(H * 0.34, 140);
+    const n = floats.length || 1;
+    floats.forEach((el, k) => {
+      const a = -Math.PI / 2 + (k * 2 * Math.PI) / n + 0.35;
+      const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a);
+      el.style.left = x + "px"; el.style.top = y + "px"; el.style.animationDelay = `${-k * 0.9}s`;
+      const ray = document.createElement("div");
+      ray.className = "ray";
+      const dx = x - cx, dy = y - cy;
+      ray.style.cssText = `left:${cx}px;top:${cy - 11}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad);background:linear-gradient(90deg, rgba(255,140,200,.7), ${S.cards[el.dataset.id]?.palette || "#fff"})`;
+      st.insertBefore(ray, st.querySelector(".orb"));
+    });
+    // pills sit in the gaps between items, a bit closer to the orb
+    pills.forEach((el, k) => {
+      const j = Math.round((k * n) / Math.max(pills.length, 1));
+      const a = -Math.PI / 2 + 0.35 + ((j + 0.5) * 2 * Math.PI) / n;
+      el.style.left = cx + rx * 0.66 * Math.cos(a) + "px"; el.style.top = cy + ry * 0.7 * Math.sin(a) + "px";
+    });
+  }
+
+  function heroHtml(main, soft, meta) {
+    return `<div class="hero"><h1>${main}${soft ? ` <span class="soft">${soft}</span>` : ""}</h1>${meta ? `<div class="meta">${meta}</div>` : ""}</div>`;
+  }
+  function trayHtml() {
+    if (!S.selected.length) return "";
+    return `<div class="tray">${selCards().map((c) => `<span class="th">${img(c.id) ? `<img src="${esc(img(c.id))}" alt="">` : ""}</span>`).join("")}
+      <span class="muted" style="font-size:12.5px">${S.selected.length} selected</span><span class="spacer"></span><button class="primary" id="done">Done</button></div>`;
+  }
 
   // ------------------------------------------------------------------
   // Render
   // ------------------------------------------------------------------
-  const img = (id) => (S.cards[id] && S.cards[id].image) || "";
-  function confDots(c) { const n = { low: 1, medium: 2, high: 3 }[c.level] || 0; return `<span class="conf" title="${esc(c.reason)}">${[1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")} ${esc(c.level)} confidence</span>`; }
-  function bubbles() {
-    const t = S.state.taste;
-    if (!t.likes.length && !t.dislikes.length) return `<span class="hint">Swipe → like · ← nope · ↑ love. Tap an attribute chip before swiping left to say <i>what</i> you dislike.</span>`;
-    return [...t.likes.map((x) => `<span class="bubble pos" title="weight ${x.weight}"><b>${esc(x.label)}</b><span class="x" data-drop="${esc(x.key)}" data-pos="1">✕</span></span>`),
-            ...t.dislikes.map((x) => `<span class="bubble neg" title="weight ${x.weight}">${esc(x.label)}<span class="x" data-drop="${esc(x.key)}" data-pos="0">↺</span></span>`)].join("");
-  }
-  function moodHtml() {
-    const m = S.mood || { pinned: [], palette: [], summary: "" };
-    const tiles = m.pinned.slice().reverse().slice(0, 9).map((p) => `<div class="tile ${p.love ? "love" : ""}">${img(p.id) ? `<img src="${esc(img(p.id))}" alt="">` : ""}<span class="h">${p.love ? "♥" : ""}</span></div>`).join("");
-    return `<div class="mood"><h2><span>Moodboard</span><span class="hint">${m.pinned.length} pinned</span></h2>
-      ${m.pinned.length ? `<div class="collage">${tiles}</div>` : `<div class="emptyMood">Things you like or love collect here.</div>`}
-      ${m.palette && m.palette.length ? `<div class="palette">${m.palette.map((c) => `<i style="background:${esc(c)}"></i>`).join("")}</div>` : ""}
-      ${m.summary && m.summary !== "No clear signal yet." ? `<div class="summary">${esc(m.summary)}</div>` : ""}</div>`;
-  }
-  function cardHtml(id, cls) {
-    const c = S.cards[id]; if (!c) return "";
-    const chips = (c.chips || []).map((ch) => `<span class="chip ${cls === "top" && S.blame.has(ch.key) ? "blame" : ""}" data-key="${esc(ch.key)}" title="tap: this is what I don't like">${esc(ch.label)}</span>`).join("");
-    return `<div class="card ${cls}" data-id="${esc(id)}">
-      <div class="img">${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}
-        <span class="stamp like">LIKE</span><span class="stamp nope">NOPE</span><span class="stamp love">LOVE</span></div>
-      <div class="meta"><div class="title">${esc(c.title)}</div>
-        <div class="sub"><span class="price">${esc(c.price)}</span><span>${esc(c.location)}</span>${c.size_cm ? `<span>${esc(c.size_cm)} cm</span>` : ""}</div>
-        <div class="chips">${chips}</div></div></div>`;
-  }
+  function render(anim) {
+    const fsBtn = inHost && (hostCaps.displayModes || []).includes?.("fullscreen") ? `<div class="topbar"><button class="iconbtn" id="fs" title="Fullscreen">⤢</button></div>` : "";
+    const v = S.view;
+    let html = "";
 
-  function render() {
-    if (S.view === "loading") return;
-    const st = S.state;
-    const head = `<header><h1>Taste board</h1><span class="q">“${esc(st.query)}” · ${st.candidates_total} matches · round ${st.round}</span><span class="spacer"></span>${confDots(st.confidence)}
-      ${inHost && (hostCaps.displayModes || []).includes?.("fullscreen") ? `<button class="iconbtn" id="fs" title="Fullscreen">⤢</button>` : ""}</header>`;
-    if (S.view === "results") {
-      const rs = S.results.map((r) => { const c = S.cards[r.listing.id] || r.listing; return `<div class="rcard"><div class="img">${c.image ? `<img src="${esc(c.image)}">` : ""}<span class="rank">${r.rank}</span></div>
-        <div class="body"><b>${esc(r.listing.title)}</b><div class="hint">${esc(r.listing.price)} · ${esc(r.listing.location)}</div>
-        <div class="why">${r.because.map((b) => `<span>✓ ${esc(b.label)}</span>`).join("")}${r.despite.map((b) => `<span class="neg">↯ ${esc(b.label)}</span>`).join("")}</div>
-        <div class="hint">${r.signal ? `you ${r.signal}d this` : "new for you"} · match ${r.score}</div>
-        ${r.listing.url && r.listing.url.startsWith("http") ? `<a href="${esc(r.listing.url)}" target="_blank" rel="noopener">Open listing ↗</a>` : ""}</div></div>`; }).join("");
-      $app.innerHTML = `${head}<div class="bubbles">${bubbles()}</div><div class="results">${rs}</div>
-        <div class="main results-mood" style="grid-template-columns:1fr"><div>${moodHtml()}</div></div>
-        <div class="controls"><button id="more">Keep swiping</button></div>`;
-      document.getElementById("more").onclick = () => loadSession(st.session_id).then(() => { if (!S.deck.length) callTool("submit_feedback", { session_id: st.session_id, feedback: [], next_batch: true }).then((d) => loadSession(d.state.session_id, d.state.batch)); });
-    } else {
+    if (v === "board") {
+      const st = S.state, likes = likesTotal();
       const remaining = S.deck.slice(S.i, S.i + 3);
       const deck = remaining.length
-        ? remaining.map((id, k) => cardHtml(id, k === 0 ? "top" : k === 1 ? "behind" : "behind2")).reverse().join("")
-        : `<div class="empty">${S.busy ? "Learning from your picks…" : "Round done."}</div>`;
-      $app.innerHTML = `${head}<div class="bubbles">${bubbles()}</div>
-        <div class="main"><div class="deckArea"><div class="deck">${deck}</div>
-          <div class="controls swipe">
-            <button class="small" id="undo" title="Undo (Backspace)" ${S.i ? "" : "disabled"}>↶</button>
-            <button id="nope" title="Nope (←)" style="color:var(--nope)">✕</button>
-            <button id="love" title="Love (↑)" style="color:var(--love)">♥</button>
-            <button id="like" title="Like (→)" style="color:var(--like)">✓</button>
-            <button class="small" id="skip" title="Skip (↓)">↓</button></div>
-          <div class="progress">${Math.min(S.i + 1, S.deck.length)} / ${S.deck.length} in this round · ${st.reactions + S.roundFb.length} reactions total</div></div>
-          <div>${moodHtml()}<div class="controls"><button class="primary" id="top" ${st.reactions + S.roundFb.length < 3 || S.busy ? "disabled" : ""}>Show my top 3</button></div></div></div>`;
-      const top = document.querySelector(".card.top");
-      if (top) bindDrag(top);
-      document.querySelectorAll(".card.top .chip").forEach((ch) => (ch.onclick = () => { const k = ch.dataset.key; S.blame.has(k) ? S.blame.delete(k) : S.blame.add(k); ch.classList.toggle("blame"); }));
-      document.getElementById("nope").onclick = () => react("dislike");
-      document.getElementById("like").onclick = () => react("like");
-      document.getElementById("love").onclick = () => react("love");
-      document.getElementById("skip").onclick = () => react("skip");
-      document.getElementById("undo").onclick = undo;
-      document.getElementById("top").onclick = showTop;
+        ? remaining.map((id, k) => deckCard(S.cards[id], k === 0 ? "top" : k === 1 ? "behind" : "behind2")).reverse().join("")
+        : `<div class="empty">${S.busy ? "Finding more pieces for you…" : "…"}</div>`;
+      const goal = S.moodAt === 0
+        ? `<div class="goal">${[...Array(MOOD_AT)].map((_, k) => `<i class="${k < likes ? "on" : ""}"></i>`).join("")}<span style="margin-left:6px">${Math.min(likes, MOOD_AT)} / ${MOOD_AT} you like</span></div>`
+        : `<div class="goal"><button class="ghost" id="seeMood">✦ See my mood</button></div>`;
+      html = heroHtml("Let’s learn your taste.", "What do you like?", `${esc(st.query)} · ${st.candidates_total} pieces in Munich`) + goal +
+        `<div class="deck">${deck}</div>
+        <div class="controls">
+          <button class="round small" id="undo" title="Undo" ${S.roundFb.length ? "" : "disabled"}>↶</button>
+          <button class="round" id="nope" title="Not for me (←)" style="color:var(--nope)">✕</button>
+          <button class="round" id="love" title="Love it (↑)" style="color:var(--love)">♥</button>
+          <button class="round" id="like" title="I like it (→)" style="color:var(--like)">✓</button></div>
+        <div class="hint">Swipe right if you like it, left if not, up if you love it.</div>`;
     }
-    document.querySelectorAll("[data-drop]").forEach((x) => (x.onclick = () => dropBubble(x.dataset.drop, x.dataset.pos === "1")));
-    const fs = document.getElementById("fs");
-    if (fs) fs.onclick = () => rpc("ui/request-display-mode", { mode: "fullscreen" }).catch(() => {});
+
+    else if (v === "mood" || v === "search") {
+      const m = S.mood || { pinned: [], summary: "" };
+      const items = m.pinned.slice(-8);
+      // Mood words only: style, colour, vibe, era, material — not construction details like legs or handles.
+      const pills = (m.likes || S.state.taste.likes).filter((x) => /^(style|vibe|color|era|material)=/.test(x.key)).slice(0, 3);
+      if (v === "mood") {
+        html = heroHtml("Here’s your mood.", "", "") + stageHtml(items, { palette: m.palette, pills, removable: true }) +
+          (m.summary && m.summary !== "No clear signal yet." ? `<div class="summary">${esc(m.summary)}</div>` : "") +
+          `<div class="ask">Is this you?</div>
+          <div class="center"><button id="pickMore">Pick more</button><button class="primary" id="confirm">Yes, find my pieces</button></div>`;
+      } else {
+        html = heroHtml("Searching for your pieces…", "", "") + stageHtml(items, { palette: m.palette, pills,
+          status: `<span class="shimmer">Matching your mood</span><small>Checking ${S.state.candidates_total} pieces against what you like</small>` });
+      }
+    }
+
+    else if (v === "results") {
+      const R = S.ranked;
+      if (!R.length) html = heroHtml("No matches yet.", "", "") + `<div class="center"><button id="pickMore">Pick more</button></div>`;
+      else {
+        const stack = [0, 1, 2].map((k) => R[(S.ri + k) % R.length]).filter((x, k, a) => a.findIndex((y) => y === x) === k);
+        const cards = stack.map((r, k) => {
+          const c = { ...r.listing, ...(S.cards[r.listing.id] || {}) };
+          const sel = S.selected.includes(c.id);
+          const extra = `<span class="rank ${r.rank === 1 ? "best" : ""}">${r.rank === 1 ? "✦ Best match" : "#" + r.rank}</span>${sel ? `<span class="selmark">Selected ✓</span>` : ""}`;
+          const why = r.because.length ? `<div class="why">Fits you: ${esc(sentence(r.because.map((b) => b.label)))}${r.despite.length ? ` <span class="muted">· but ${esc(sentence(r.despite.map((b) => b.label)))}</span>` : ""}</div>` : "";
+          return deckCard(c, k === 0 ? `top ${anim || ""}` : k === 1 ? "behind" : "behind2", extra, why);
+        }).reverse().join("");
+        const cur = R[S.ri];
+        const sel = S.selected.includes(cur.listing.id);
+        html = heroHtml("Your matches.", "", `${S.ri + 1} of ${R.length} · best first`) +
+          `<div class="deck">${cards}</div>
+          <div class="controls">
+            <button class="round small" id="back" title="Back" style="visibility:${S.hist.length ? "visible" : "hidden"}">↶</button>
+            <button id="next">Next</button>
+            <button class="primary" id="select">${sel ? "Selected ✓" : "Select"}</button>
+            <button class="round small" id="askMore" title="Ask Claude about this one">?</button></div>
+          ${trayHtml()}`;
+      }
+    }
+
+    else if (v === "choice") {
+      const items = S.selected.map((id) => ({ id }));
+      html = heroHtml("Nice picks.", "", `${S.selected.length} selected`) + stageHtml(items, { palette: null }) +
+        `<div class="ask">What should I do next?</div>
+        <div class="center"><button id="back2">Keep browsing</button><button id="viz">✦ Visualize them together</button><button class="primary" id="write">✉ Write to the seller${S.selected.length > 1 ? "s" : ""}</button></div>`;
+    }
+
+    else if (v === "listing") {
+      const x = S.ctx, c = { ...x.listing, ...(S.cards[x.listing.id] || {}) };
+      const sel = S.selected.includes(c.id);
+      const fit = x.because?.length ? `<div class="why">Fits you: ${esc(sentence(x.because.map((b) => b.label)))}${x.despite?.length ? ` <span class="muted">· but ${esc(sentence(x.despite.map((b) => b.label)))}</span>` : ""}</div>` : "";
+      html = `<div class="lv"><div class="img">${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}${sel ? `<span class="selmark">Selected ✓</span>` : ""}</div>
+        <div class="body"><h2>${esc(c.title)}</h2>
+          <div class="sub"><span class="price">${esc(c.price)}</span><span>${esc(c.location)}</span>${c.size_cm ? `<span>≈ ${esc(c.size_cm)} cm</span>` : ""}</div>
+          ${x.pitch ? `<div class="pitch"><b>✦ Why I like it for you</b>${esc(x.pitch)}</div>` : ""}
+          ${fit}
+          ${c.description ? `<div><div class="desc l3" id="ldesc">${esc(c.description)}</div><button class="more" id="lmore">Read the seller’s description</button></div>` : ""}
+          <div class="sub">Seller: ${esc(x.seller?.name || c.seller)} · ${esc(x.seller?.rating || "")} · ${esc(x.seller?.responds || "")}</div>
+          <div class="row" style="margin-top:6px"><button id="lwrite">✉ Message seller</button><span class="spacer"></span><button class="primary" id="lsel">${sel ? "Selected ✓" : "Select"}</button></div>
+        </div></div>`;
+    }
+
+    else if (v === "top3") {
+      const x = S.ctx, decided = x.picks.some((p) => S.selected.includes(p.listing.id));
+      html = `<div class="h2">${esc(x.title || "My top picks for you")}</div><div class="top3 ${decided ? "decided" : ""}">` + x.picks.map((p, k) => {
+        const c = { ...p.listing, ...(S.cards[p.listing.id] || {}) }, sel = S.selected.includes(c.id);
+        const note = p.note || (p.because.length ? `Fits you: ${sentence(p.because.map((b) => b.label))}` : c.looks_like || "");
+        return `<div class="pick ${sel ? "chosen" : ""}" style="animation-delay:${k * 80}ms"><div class="img">${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}<span class="rank ${k === 0 ? "best" : ""}">${k === 0 ? "✦ #1" : "#" + (k + 1)}</span></div>
+          <div class="body"><div class="title">${esc(c.title)}</div><div class="sub"><span class="price">${esc(c.price)}</span><span>${esc(c.location)}</span></div>
+          <div class="note">${esc(note)}</div><button class="${sel ? "" : "primary"}" data-pick="${esc(c.id)}">${sel ? "Selected ✓" : "Select"}</button></div></div>`;
+      }).join("") + `</div>`;
+    }
+
+    else if (v === "visualize") {
+      const x = S.ctx;
+      const total = x.items.reduce((a, c) => a + (parseFloat(String(c.price).replace(/[^\d.]/g, "")) || 0), 0);
+      html = heroHtml("Your pieces, together.", "", `${x.items.length} piece${x.items.length > 1 ? "s" : ""} · about ${Math.round(total)} €`) +
+        stageHtml(x.items.map((c) => ({ id: c.id })), { palette: x.palette }) +
+        (x.caption ? `<div class="summary">${esc(x.caption)}</div>` : "") +
+        `<div class="hint">An abstract blend of their colours and shapes. A photoreal room render can plug in here later.</div>
+        <div class="center" style="margin-top:12px"><button class="primary" id="vwrite">✉ Write to the seller${x.items.length > 1 ? "s" : ""}</button></div>`;
+    }
+
+    else if (v === "compose") {
+      const x = S.ctx;
+      html = `<div class="h2">${x.drafts.length > 1 ? "Your messages" : "Your message"}</div>` + x.drafts.map((d, k) => {
+        const c = { ...d.listing, ...(S.cards[d.listing.id] || {}) };
+        if (d.sent) return `<div class="mail" data-k="${k}"><div class="sent"><span class="ok">✓</span><div><b>Sent to ${esc(d.seller.name)}</b><div class="muted" style="font-size:12.5px">${esc(c.title)} · usually replies ${esc(d.seller.responds)}</div></div></div></div>`;
+        return `<div class="mail" data-k="${k}">
+          <div class="line"><span class="lbl">To</span><b>${esc(d.seller.name)}</b><span class="muted" style="font-size:12.5px">· seller · ${esc(d.seller.responds)}</span></div>
+          <div class="line"><span class="lbl">Subject</span><input class="subj" value="${esc(d.subject)}"></div>
+          <div class="att">${c.image ? `<img src="${esc(c.image)}" alt="">` : ""}<div class="t"><b>${esc(c.title)}</b><div class="muted">${esc(c.price)} · ${esc(c.location)}</div></div></div>
+          <textarea>${esc(d.message)}</textarea>
+          <div class="foot"><input class="fb" placeholder="Tell Claude what to change…"><button class="ghost" data-fb="${k}" title="Ask Claude to rewrite">↻</button><button class="send" data-send="${k}" title="Send">${ARROW}</button></div>
+        </div>`;
+      }).join("");
+    }
+
+    $app.innerHTML = fsBtn + html;
+    wire();
   }
+
+  function wire() {
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    on("fs", () => rpc("ui/request-display-mode", { mode: "fullscreen" }).catch(() => {}));
+    const v = S.view;
+    if (v === "board") {
+      const top = document.querySelector(".card.top");
+      if (top) bindDrag(top, (d) => react(d === "up" ? "love" : d === "right" ? "like" : "dislike"), true);
+      on("nope", () => react("dislike")); on("like", () => react("like")); on("love", () => react("love")); on("undo", undo);
+      on("seeMood", revealMood);
+    }
+    if (v === "mood" || v === "search" || v === "choice" || v === "visualize") layoutStage();
+    if (v === "mood") {
+      on("confirm", confirmMood); on("pickMore", keepSwiping);
+      document.querySelectorAll("[data-drop]").forEach((x) => (x.onclick = () => dropPill(x.dataset.drop)));
+    }
+    if (v === "results") {
+      const top = document.querySelector(".card.top");
+      if (top) bindDrag(top, (d) => nextResult(d === "right" ? "right" : "left"), false);
+      on("next", () => nextResult("left")); on("back", prevResult); on("select", selectCurrent); on("pickMore", keepSwiping);
+      on("done", () => show("choice"));
+      on("askMore", () => { const r = S.ranked[S.ri]; askAgent(`Tell me more about "${r.listing.title}" [${r.listing.id}]: show it with show_listing (session_id "${S.state.session_id}") and tell me honestly why it would or wouldn't suit me.`, () => toast("Ask about it in the chat")); });
+    }
+    if (v === "choice") { on("back2", () => show("results")); on("viz", () => goVisualize()); on("write", () => goWrite()); }
+    if (v === "listing") {
+      const id = S.ctx.listing.id;
+      on("lmore", () => { document.getElementById("ldesc").classList.toggle("open"); });
+      on("lwrite", () => goWrite([id]));
+      on("lsel", async () => {
+        if (S.ctx.session_id && !S.state) S.state = { session_id: S.ctx.session_id };
+        const sel = await toggleSelect(id);
+        render();
+        if (sel) askAgent(`I'm selecting "${S.ctx.listing.title}" [${id}]. Should we visualize it with my other picks or write to the seller?`);
+      });
+    }
+    if (v === "top3") {
+      if (S.ctx.session_id && !S.state) S.state = { session_id: S.ctx.session_id };
+      document.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = async () => {
+        const id = b.dataset.pick, sel = await toggleSelect(id);
+        render();
+        const p = S.ctx.picks.find((q) => q.listing.id === id);
+        if (sel) askAgent(`I pick #${p.rank}: "${p.listing.title}" [${id}]. Should we visualize it with my other picks or write to the seller?`);
+      }));
+    }
+    if (v === "visualize") on("vwrite", () => goWrite(S.ctx.items.map((c) => c.id)));
+    if (v === "compose") {
+      document.querySelectorAll(".mail textarea").forEach((t) => { const fit = () => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }; t.oninput = fit; fit(); });
+      document.querySelectorAll("[data-send]").forEach((b) => (b.onclick = () => sendDraft(+b.dataset.send)));
+      document.querySelectorAll("[data-fb]").forEach((b) => (b.onclick = () => {
+        const k = +b.dataset.fb, box = document.querySelector(`.mail[data-k="${k}"]`), d = S.ctx.drafts[k];
+        const fb = box.querySelector(".fb").value.trim();
+        if (!fb) return box.querySelector(".fb").focus();
+        askAgent(`Please rewrite my message to ${d.seller.name} about "${d.listing.title}" [${d.listing.id}]: ${fb}\n\nCurrent draft:\n${box.querySelector("textarea").value}\n\nOpen it again with draft_seller_message.`, () => toast("Needs Claude: use this in the chat"));
+      }));
+      document.querySelectorAll(".fb").forEach((i) => (i.onkeydown = (e) => { if (e.key === "Enter") i.nextElementSibling.click(); }));
+    }
+  }
+
+  window.addEventListener("resize", () => { if (["mood", "search", "choice", "visualize"].includes(S.view)) { document.querySelectorAll(".ray").forEach((r) => r.remove()); layoutStage(); } });
 
   // size reporting for hosts
   if (inHost && "ResizeObserver" in window) {
@@ -396,23 +776,27 @@
   (async () => {
     if (inHost) {
       try {
-        const init = await rpc("ui/initialize", { appInfo: { name: "taste-board", version: "0.1.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2026-01-26" });
+        const init = await rpc("ui/initialize", { appInfo: { name: "taste-board", version: "0.2.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2026-01-26" });
         hostCaps = { displayModes: init.hostContext?.availableDisplayModes || [] };
         applyContext(init.hostContext);
         notify("ui/notifications/initialized", {});
       } catch (e) { log("init failed", e); }
-      // standalone-in-iframe fallback (e.g. our own demo page passes ?session=)
       if (qs.get("session")) loadSession(qs.get("session"));
     } else {
       if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
-      const sid = qs.get("session");
-      if (sid) loadSession(sid).catch((e) => ($app.innerHTML = `<div class="loading">${esc(e.message)}</div>`));
-      else {
-        const q = qs.get("q") || "Kommode";
-        const d = await callTool("start_taste_session", { query: q });
+      // Standalone previews of the other views: /board?view=listing&id=… | view=top3&session=… | view=compose&id=…
+      const view = qs.get("view"), sid = qs.get("session"), id = qs.get("id");
+      try {
+        if (view === "listing" && id) return onToolResult({ structuredContent: await callTool("show_listing", { listing_id: id, session_id: sid || undefined, pitch: qs.get("pitch") || undefined }) });
+        if (view === "top3") return onToolResult({ structuredContent: await callTool("show_top_picks", sid ? { session_id: sid } : { listing_ids: (id || "").split(",") }) });
+        if (view === "visualize" && id) return onToolResult({ structuredContent: await callTool("visualize_selection", { listing_ids: id.split(",") }) });
+        if (view === "compose" && id) return onToolResult({ structuredContent: await callTool("draft_seller_message", { drafts: id.split(",").map((x) => ({ listing_id: x, message: "Hallo,\n\nist der Artikel noch verfügbar? Ich könnte ihn diese Woche abholen.\n\nViele Grüße" })) }) });
+        if (view === "results" && sid) { S.state = { session_id: sid }; return openResults(false); }
+        if (sid) return loadSession(sid);
+        const d = await callTool("start_taste_session", { query: qs.get("q") || "Kommode", ...(qs.get("category") ? { category: qs.get("category") } : {}) });
         history.replaceState(null, "", "?session=" + d.state.session_id);
         loadSession(d.state.session_id, d.state.batch);
-      }
+      } catch (e) { $app.innerHTML = `<div class="loading">${esc(e.message)}</div>`; }
     }
   })();
 })();

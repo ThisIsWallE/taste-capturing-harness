@@ -20,6 +20,8 @@ export interface Session {
   batches: string[][];
   top_history: string[][];
   committed: boolean;
+  /** Listings the user picked with "Select" in the board (results loop, top 3, single listing). */
+  selected?: string[];
   /** Ignore the long-term taste profile everywhere in this session (benchmark taste step). */
   no_profile?: boolean;
 }
@@ -106,6 +108,16 @@ export function recommendations(s: Session, k = 3) {
     items: top.map((l, i) => ({ rank: i + 1, listing: l, score: +model.score(l).toFixed(3), ...model.explain(l), seen: sig.has(l.id), signal: sig.get(l.id)?.signal ?? null })),
     confidence: confidence(s),
   };
+}
+
+/** The full ranked list behind the results loop (does not touch top_history). */
+export function rankedList(s: Session, n = 30) {
+  const model = modelFor(s);
+  const sig = latestSignals(s);
+  const pool = candidatePool(s).filter((l) => sig.get(l.id)?.signal !== "dislike");
+  const boost: Record<string, number> = {};
+  for (const [id, e] of sig) if (e.signal === "love") boost[id] = 0.25;
+  return rankTop(model, pool, n, boost).map((l, i) => ({ rank: i + 1, listing: l, score: +model.score(l).toFixed(3), ...model.explain(l), signal: sig.get(l.id)?.signal ?? null }));
 }
 
 /** Heuristic convergence signal: enough evidence + top-3 stopped changing. */

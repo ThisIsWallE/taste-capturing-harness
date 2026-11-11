@@ -64,7 +64,8 @@ export function createMcpServer(): McpServer {
       async (args: any) => {
         try {
           const out = await runTool(def.name, args, "mcp");
-          return { content: [{ type: "text" as const, text: out.text }], ...(out.data ? { structuredContent: out.data } : {}) };
+          const images = (out.images ?? []).map((i) => ({ type: "image" as const, data: i.data, mimeType: i.mimeType }));
+          return { content: [{ type: "text" as const, text: out.text }, ...images], ...(out.data ? { structuredContent: out.data } : {}) };
         } catch (e: any) {
           return { isError: true, content: [{ type: "text" as const, text: String(e.message ?? e) }] };
         }

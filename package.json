@@ -14,7 +14,7 @@
     "benchmark": "tsx eval/benchmark.ts",
     "holdout": "tsx eval/holdout.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "INCLUDE_SYNTHETIC=1 tsx --test tests/*.test.ts",
     "desktop-config": "tsx scripts/desktop-config.ts",
     "tunnel": "npx -y cloudflared tunnel --url http://localhost:3000"
   },

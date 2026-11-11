@@ -241,7 +241,7 @@
       if (inHost && !S.sentResults) {
         S.sentResults = true;
         const lines = d.results.map((r) => `${r.rank}. ${r.listing.title} (${r.listing.price}) [${r.listing.id}]`).join("\n");
-        rpc("ui/message", { role: "user", content: [{ type: "text", text: `I'm done swiping (session ${S.state.session_id}). My board's top 3:\n${lines}\nMy taste: ${d.moodboard.summary}\nPlease walk me through them and ask whether to save this to my taste profile.` }] }).catch(() => {});
+        rpc("ui/message", { role: "user", content: [{ type: "text", text: `I'm done swiping (session ${S.state.session_id}). My board's top 3:\n${lines}\nMy taste: ${d.moodboard.summary}\nPlease call get_recommendations for session ${S.state.session_id} so the picks show up with their photos, walk me through them, and ask whether to save this to my taste profile.` }] }).catch(() => {});
       }
     } catch (e) { toast("Error: " + e.message); }
     S.busy = false; render();

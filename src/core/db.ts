@@ -21,7 +21,12 @@ export function allListings(): Listing[] {
     throw new Error(`No database found at ${file}. Run "npm run seed" first.`);
   }
   if (!cache || cache.mtime !== mtime) {
-    const listings = JSON.parse(fs.readFileSync(file, "utf8")) as Listing[];
+    let listings = JSON.parse(fs.readFileSync(file, "utf8")) as Listing[];
+    // Synthetic seed data is hidden by default; set INCLUDE_SYNTHETIC=1 to bring it back (benchmarks/tests).
+    if (!process.env.INCLUDE_SYNTHETIC) {
+      const real = listings.filter((l) => l.source !== "synthetic");
+      if (real.length) listings = real;
+    }
     cache = { mtime, listings, byId: new Map(listings.map((l) => [l.id, l])) };
   }
   return cache.listings;

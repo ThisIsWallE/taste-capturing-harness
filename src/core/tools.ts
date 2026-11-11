@@ -52,6 +52,22 @@ export interface ToolOutput {
   text: string;
   /** Machine-readable payload for the UI (and for capable hosts). */
   data?: Record<string, unknown>;
+  /** Photos attached as MCP image content (shown by hosts without MCP Apps, and visible to the model). */
+  images?: { data: string; mimeType: string }[];
+}
+
+/** Read a listing's local photo as base64 image content (remote-only photos are skipped). */
+function imageContent(l: Listing): { data: string; mimeType: string } | null {
+  const src = l.images.find((i) => !/^https?:/.test(i));
+  if (!src) return null;
+  try {
+    const file = path.join(DATA_DIR, src.replace(/^\//, ""));
+    const mimeType = file.endsWith(".svg") ? "image/svg+xml" : file.endsWith(".png") ? "image/png" : "image/jpeg";
+    if (mimeType === "image/svg+xml") return null; // not accepted as MCP image content by most hosts
+    return { data: fs.readFileSync(file).toString("base64"), mimeType };
+  } catch {
+    return null;
+  }
 }
 
 function imageFor(l: Listing): string | null {
@@ -100,7 +116,9 @@ export const TOOLS: ToolDef[] = [
     name: "search_listings",
     title: "Search listings",
     description:
-      "Search the second-hand marketplace database (Munich, currently mostly 'Kommode' / chests of drawers). One call replaces scrolling dozens of result pages. Every listing has a structured transcription of its photo. Use `attributes` for exact attribute filters, e.g. {\"style\":\"mid-century\",\"color_family\":\"dark-wood\"}.",
+      "Search the second-hand marketplace database (Munich, currently mostly 'Kommode' / chests of drawers). " +
+      "NOT the first step for a shopping request: when the user says they are looking for / want to buy something, call start_taste_session first so they can react to photos, then get_recommendations. " +
+      "Use search_listings only for exact lookups (a specific model, a count, a filter question) or when the user explicitly declines the board. One call replaces scrolling dozens of result pages. Every listing has a structured transcription of its photo. Use `attributes` for exact attribute filters, e.g. {\"style\":\"mid-century\",\"color_family\":\"dark-wood\"}.",
     input: {
       query: z.string().describe("Free text, German or English, e.g. 'Kommode' or 'commode'"),
       constraints: constraintsShape,
@@ -127,7 +145,8 @@ export const TOOLS: ToolDef[] = [
     name: "start_taste_session",
     title: "Start taste session",
     description:
-      "Start an interactive taste-capturing session for a shopping intent. Shows the user a visual board of diverse product photos to like / love / dislike; the harness learns their taste from those reactions and from the long-term taste profile. " +
+      "CALL THIS FIRST for any shopping or browsing request (e.g. 'Ich suche eine Kommode', 'find me a dresser under 150 €'), before search_listings. " +
+      "Starts an interactive taste-capturing session: shows the user a visual board of diverse product photos to like / love / dislike; the harness learns their taste from those reactions and from the long-term taste profile. " +
       "Translate anything the user already said into constraints and prefer/avoid attribute keys. " + ATTRIBUTE_HELP +
       " After the user has reacted (they will tell you, or you see it in context), call get_recommendations.",
     input: {
@@ -195,7 +214,8 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_recommendations",
     title: "Top picks",
-    description: "Return the current top-k listings for the session (default 3), each with the reasons it fits the learned taste, plus the moodboard summary and a confidence level. If confidence is low, suggest another round of swiping.",
+    description: "Return the current top-k listings for the session (default 3), each with the reasons it fits the learned taste, plus the moodboard summary and a confidence level. " +
+      "ALWAYS call this to present final picks (also right after the user says they are done swiping): it shows the picks as a picture card in the chat and attaches their photos. Then add your short reasoning in text; do not repeat the picks as a plain list without calling this. If confidence is low, suggest another round of swiping.",
     input: { session_id: z.string(), k: z.number().int().min(1).max(10).optional() },
     ui: true,
     handler: ({ session_id, k }) => {
@@ -207,6 +227,7 @@ export const TOOLS: ToolDef[] = [
       return {
         text: `Top ${r.items.length} (confidence ${r.confidence.level}: ${r.confidence.reason}):\n${lines.join("\n")}\nTaste summary: ${mb.summary}`,
         data: { view: "results", state: sessionState(s.id), results: r.items.map((it) => ({ ...it, listing: card(it.listing, false) })), moodboard: mb },
+        images: r.items.map((it) => imageContent(it.listing)).filter((x) => x !== null),
       };
     },
   },

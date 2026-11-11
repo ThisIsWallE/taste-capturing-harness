@@ -14,6 +14,9 @@ import { allListings, getListing, humanSearch, listingText, tokenize } from "../
 import { DATA_DIR, ROOT, readJson, writeJson } from "../core/store.ts";
 import fs from "node:fs";
 import { TOOLS, runTool, toolEvents } from "../core/tools.ts";
+import { listMessages, sellerFor, sendMessage } from "../core/contact.ts";
+import * as gt from "../benchmark/groundtruth.ts";
+import * as bench from "../benchmark/lab.ts";
 import { loadProfile, renderMarkdown } from "../taste/profile.ts";
 import { listSessions } from "../taste/session.ts";
 import { createMcpServer, boardHtml } from "../mcp/server.ts";
@@ -33,6 +36,7 @@ export function createApp() {
   app.get("/", (_req, res) => res.sendFile(path.join(ROOT, "web", "index.html")));
   app.get("/board", (_req, res) => res.type("html").send(boardHtml()));
   app.get("/holdout", (_req, res) => res.sendFile(path.join(ROOT, "web", "holdout.html")));
+  app.get("/benchmark", (_req, res) => res.sendFile(path.join(ROOT, "web", "benchmark.html")));
   app.get("/ui/board.html", (_req, res) => res.type("html").send(boardHtml()));
   app.get("/llms.txt", (_req, res) => res.type("text/plain").send(llmsTxt()));
   app.get("/docs.md", (req, res) => res.type("text/markdown").send(docsMarkdown(`${req.protocol}://${req.get("host")}`)));
@@ -42,12 +46,26 @@ export function createApp() {
     const t0 = performance.now();
     const num = (v: unknown) => (v === undefined || v === "" ? undefined : Number(v));
     const r = humanSearch(String(req.query.q ?? ""), Number(req.query.page ?? 1), 25, { min: num(req.query.min), max: num(req.query.max) });
-    res.json({ ...r, ms: +(performance.now() - t0).toFixed(1) });
+    // A marketplace page has title, price, text and photos, not the agent-only photo transcription.
+    res.json({ ...r, items: r.items.map(({ transcription, not_a_product, ...l }) => l), ms: +(performance.now() - t0).toFixed(1) });
   });
   app.get("/api/listing/:id", (req, res) => {
     const l = getListing(req.params.id);
-    l ? res.json(l) : res.status(404).json({ error: "not found" });
+    // The human website gets what a marketplace shows: no photo transcription.
+    l ? res.json({ ...l, transcription: undefined, not_a_product: undefined, seller: sellerFor(l.id) }) : res.status(404).json({ error: "not found" });
   });
+  app.post("/api/contact", (req, res) => {
+    try {
+      const t0 = performance.now();
+      const via = req.body?.via === "webmcp" ? "webmcp" : "web";
+      const m = sendMessage({ listing_id: String(req.body?.listing_id ?? ""), name: req.body?.name, message: String(req.body?.message ?? ""), via });
+      toolEvents.emit("call", { ts: m.at, via: "web", tool: via === "webmcp" ? "webmcp:contact_seller" : "contact form", args: { listing_id: m.listing_id }, ms: +(performance.now() - t0).toFixed(1), result: `message ${m.id}` });
+      res.json({ ok: true, id: m.id });
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+  app.get("/api/messages", (req, res) => res.json(listMessages(req.query.since ? String(req.query.since) : undefined)));
 
   // ---- under the hood ----
   app.get("/api/db", (req, res) => {
@@ -98,6 +116,24 @@ export function createApp() {
     writeJson(file, { saved_at: new Date().toISOString(), ratings: req.body.ratings ?? {} });
     res.json({ ok: true });
   });
+
+  // ---- benchmark lab: ground truth, taste step, results ----
+  const wrap = (fn: (req: express.Request) => unknown) => (req: express.Request, res: express.Response) => {
+    try { res.json(fn(req) ?? { ok: true }); } catch (e: any) { res.status(400).json({ error: e.message }); }
+  };
+  app.get("/api/gt", wrap(() => gt.state()));
+  app.get("/api/gt/card/:id", wrap((req) => {
+    const l = getListing(String(req.params.id));
+    if (!l) throw new Error("not found");
+    return { id: l.id, title: l.title, price: l.price_type === "free" ? "Zu verschenken" : l.price_eur == null ? "VB" : `${l.price_eur} €${l.price_type === "VB" ? " VB" : ""}`, location: l.location, description: l.description.slice(0, 400), image: l.images.find((i) => i.startsWith("/")) ?? l.images[0] ?? null, url: l.url };
+  }));
+  app.post("/api/gt/swipe", wrap((req) => gt.swipe(String(req.body.listing_id), req.body.signal)));
+  app.post("/api/gt/compare", wrap((req) => gt.compare(String(req.body.winner), String(req.body.loser))));
+  app.post("/api/gt/restore", wrap((req) => gt.restore(String(req.body.listing_id))));
+  app.post("/api/gt/reset", wrap(() => gt.reset()));
+  app.get("/api/benchmark/taste", wrap(() => bench.tasteStatus()));
+  app.post("/api/benchmark/taste", wrap(() => bench.startTasteSession()));
+  app.get("/api/benchmark/results", wrap(() => bench.latestResults()));
 
   // ---- MCP over Streamable HTTP (stateless: a fresh server per request) ----
   app.post("/mcp", async (req, res) => {

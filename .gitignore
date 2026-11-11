@@ -5,3 +5,5 @@ data/raw/
 .env
 *.tmp
 data/holdout/
+data/messages/
+data/benchmark/

@@ -58,7 +58,7 @@ export function createMcpServer(): McpServer {
         title: def.title,
         description: def.description,
         inputSchema: def.input,
-        annotations: { readOnlyHint: !["submit_feedback", "save_taste_profile", "update_taste_profile", "refine_session", "start_taste_session"].includes(def.name) },
+        annotations: { readOnlyHint: !["submit_feedback", "save_taste_profile", "update_taste_profile", "refine_session", "start_taste_session", "contact_seller"].includes(def.name), ...(def.name === "contact_seller" ? { destructiveHint: false, openWorldHint: true } : {}) },
         _meta: meta,
       },
       async (args: any) => {

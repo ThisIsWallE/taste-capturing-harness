@@ -98,14 +98,30 @@ npm run holdout -- score <session_id>
 ```
 This reports nDCG@3 and precision@3 of the harness against your labels, compared with newest-first, relevance-only and random.
 
+**3. Live benchmark** (`/benchmark` in the web app, `npm run bench:web` → [`eval/web-benchmark.md`](eval/web-benchmark.md)): the task "Finde eine coole Kommode für mich, modern oder Holz, nicht zu teuer", done by the same Claude model in three ways, each with and without the taste step.
+
+| | Without taste | With taste step |
+|---|---|---|
+| **Computer use**: screenshots of the human website + mouse and keyboard | | |
+| **Browser + WebMCP**: the tools the same website registers | | |
+| **Agent-native DB + MCP**: the structured database | | |
+
+1. *Ground truth* (`/benchmark` → 1): rate every Kommode for the task. Listings the model is confident you'd reject get auto-skipped (reviewable), and then you sort your favourites by picking the better of two. The result is your personal order.
+2. *Taste step* (`/benchmark` → 2): one short swipe session on the normal board. The "with taste" runs get what it learned: as text for computer use and WebMCP, and also through `get_recommendations` for the MCP agent.
+3. *Results* (`/benchmark` → 3): each run's top 3, scored with nDCG@3 against your order, plus time and cost per run.
+
 ## Real data
 
-The cloud sandbox this was built in can't reach kleinanzeigen.de, so the committed dataset is synthetic. Its photos are drawn *from* the attributes, so what you see is what the model learns over. To use real ads, on your machine:
+The database holds about 450 real Munich listings scraped from Kleinanzeigen: Kommode, Lampe, Couchtisch, Beistelltisch and Teppich, about 100 each except Kommode (54). Claude Haiku described every photo. Listings whose photo shows no item for sale (service ads and the like) are marked `not_a_product` and never reach the agent. The synthetic seed data is still in `listings.json` but hidden; set `INCLUDE_SYNTHETIC=1` to bring it back (the tests do).
 ```bash
-npm run scrape -- "https://www.kleinanzeigen.de/s-muenchen/kommode/k0l6411" --pages 3 --details --merge
-ANTHROPIC_API_KEY=… npm run transcribe          # Claude vision → structured attributes (structured outputs)
+npm run scrape -- "https://www.kleinanzeigen.de/s-muenchen/lampe/k0l6411" --pages 4 --merge --category lampe
+ANTHROPIC_API_KEY=… npm run transcribe          # Claude Haiku vision → structured attributes (structured outputs)
 ```
-The scraper is deliberately slow (1.5 s between requests) and low-volume. Check the site's terms before using it. It was written against Kleinanzeigen's current markup but is **untested against the live site**, so expect to adjust selectors.
+The scraper is deliberately slow (1.5 s between requests) and low-volume. Check the site's terms before using it.
+
+## WebMCP
+
+The human website registers [WebMCP](https://webmachinelearning.github.io/webmcp/) tools on `document.modelContext` (or on `navigator.modelContext` in older Chrome previews), with a small polyfill where neither exists: `search_listings`, `get_results`, `next_page`, `previous_page`, `go_to_page`, `open_listing`, `get_listing_photo`, `contact_seller` and `go_back`. A browser agent can then operate the same pages without a cursor. The tools only expose what the page shows a human, so they never return the photo transcriptions.
 
 ## Scripts
 
@@ -115,6 +131,7 @@ The scraper is deliberately slow (1.5 s between requests) and low-volume. Check 
 | `npm run mcp` | MCP over stdio (+ web side-car) |
 | `npm test` / `npm run typecheck` | unit tests / types |
 | `npm run benchmark` | simulated-persona evaluation |
+| `npm run bench:web` | live benchmark: computer use vs WebMCP vs MCP, with/without taste (needs `ANTHROPIC_API_KEY`) |
 | `npm run holdout -- …` | one-shot human test set |
 
 ## Out of scope / next

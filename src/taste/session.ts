@@ -20,6 +20,8 @@ export interface Session {
   batches: string[][];
   top_history: string[][];
   committed: boolean;
+  /** Ignore the long-term taste profile everywhere in this session (benchmark taste step). */
+  no_profile?: boolean;
 }
 
 const file = (id: string) => path.join(SESSION_DIR, `${id}.json`);
@@ -56,11 +58,13 @@ export function createSession(input: { query: string; category?: string; constra
     batches: [],
     top_history: [],
     committed: false,
+    ...(input.use_profile === false ? { no_profile: true } : {}),
   };
 }
 
 export function modelFor(s: Session, opts: { useProfile?: boolean } = {}): TasteModel {
-  const p = opts.useProfile === false ? { prior: {}, explicit: {} } : priorFor(loadProfile(), s.category);
+  const useProfile = opts.useProfile ?? !s.no_profile;
+  const p = !useProfile ? { prior: {}, explicit: {} } : priorFor(loadProfile(), s.category);
   return new TasteModel({ feedback: s.feedback, explicit: { ...p.explicit, ...s.explicit }, prior: p.prior, lookup: getListing });
 }
 

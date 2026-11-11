@@ -107,8 +107,9 @@
   // ------------------------------------------------------------------
   // Transport: MCP Apps host (postMessage JSON-RPC) or standalone (fetch)
   // ------------------------------------------------------------------
-  const inHost = window.parent !== window;
   const qs = new URLSearchParams(location.search);
+  // ?standalone=1: embedded by one of our own pages (e.g. /benchmark), not by an MCP Apps host, so talk to the server directly.
+  const inHost = window.parent !== window && !qs.has("standalone");
   let rpcId = 0;
   const pending = new Map();
   let hostCaps = {};

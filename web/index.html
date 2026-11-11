@@ -50,6 +50,8 @@
   .logo { display: inline-flex; align-items: baseline; gap: 0; }
   .logo .ai { color: #fff; background: var(--g); border-radius: 5px; font-size: 13px; padding: 1px 5px; margin-left: 4px; transform: translateY(-2px); }
   .logo:hover { opacity: .85; }
+  .benchLink { color: var(--muted); font-size: 12.5px; text-decoration: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 8px; }
+  .benchLink:hover { color: var(--ink); border-color: var(--line); }
   .spacer { flex: 1; }
   main { max-width: 1180px; margin: 0 auto; padding: 16px; }
 
@@ -66,6 +68,30 @@
   .ad { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
   .ad img, .ad .noimg { width: 160px; height: 120px; object-fit: cover; border-radius: 6px; background: #e9eae5; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
   .ad h3 { margin: 0 0 4px; font-size: 15px; color: var(--g); }
+  a.ad { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  a.ad:hover { border-color: var(--g2); box-shadow: 0 2px 10px rgba(0,0,0,.06); } a.ad:hover h3 { text-decoration: underline; }
+  /* listing detail */
+  .crumb2 { color: var(--muted); font-size: 13px; margin-bottom: 10px; } .crumb2 a { color: var(--g); text-decoration: none; cursor: pointer; }
+  .lst { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .lst { grid-template-columns: minmax(0, 1fr); } }
+  .lcard { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .gallery .main { width: 100%; height: min(440px, 60vh); object-fit: contain; background: #e9eae5; border-radius: 6px; display: block; }
+  .gallery .thumbs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .gallery .thumbs img { width: 72px; height: 54px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 2px solid transparent; }
+  .gallery .thumbs img.on { border-color: var(--g2); }
+  .lcard h1 { font-size: 22px; margin: 4px 0 6px; letter-spacing: -.01em; }
+  .lprice { font-size: 22px; font-weight: 800; color: var(--g); }
+  .lmeta { color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 6px 0 0; }
+  .ldesc { white-space: pre-wrap; color: #343a35; }
+  .ldl { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; font-size: 13.5px; } .ldl dt { color: var(--muted); } .ldl dd { margin: 0; }
+  .seller .av { width: 44px; height: 44px; border-radius: 50%; background: var(--gSoft); color: var(--g); display: grid; place-items: center; font-weight: 800; float: left; margin-right: 10px; }
+  .seller b { display: block; } .seller small { color: var(--muted); display: block; }
+  .seller .btn { width: 100%; justify-content: center; margin-top: 12px; }
+  .ext { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 13.5px; }
+  .contact textarea, .contact input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; margin-top: 6px; }
+  .contact textarea { min-height: 110px; resize: vertical; }
+  .contact label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .sent { background: var(--gSoft); border: 1px solid var(--g2); color: var(--g); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-weight: 600; }
   .ad p { margin: 0; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .ad .right { text-align: right; white-space: nowrap; }
   .ad .price { font-weight: 700; font-size: 15px; }
@@ -188,6 +214,7 @@
     <div class="top"><div class="in">
       <a class="logo" id="logo" href="#agent" title="Switch to the agent website">Klein<span>Kram</span><span class="ai" hidden>AI</span></a>
       <span class="spacer"></span>
+      <a class="benchLink" href="/benchmark" title="Benchmark lab: ground truth and results">Benchmark</a>
     </div></div>
 
     <main id="human">
@@ -204,6 +231,8 @@
         <aside class="sky" id="adSky"></aside>
       </div>
     </main>
+
+    <main id="listing" hidden></main>
 
     <section id="agent" hidden>
       <div class="hero">
@@ -276,16 +305,18 @@ async function copy(text, msg) { try { await navigator.clipboard.writeText(text)
 
 // ---------------- routing: #human, #agent, #docs ----------------
 function route() {
-  const v = ["agent", "docs"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "human";
-  $("#human").hidden = v !== "human"; $("#agent").hidden = v !== "agent"; $("#docs").hidden = v !== "docs";
+  const h = location.hash.slice(1);
+  const v = ["agent", "docs"].includes(h) ? h : h.startsWith("listing/") ? "listing" : "human";
+  $("#human").hidden = v !== "human"; $("#agent").hidden = v !== "agent"; $("#docs").hidden = v !== "docs"; $("#listing").hidden = v !== "listing";
   // The logo is the switch: KleinKram (human site) ⇄ KleinKramAI (agent site)
-  const agentSide = v !== "human";
+  const agentSide = v === "agent" || v === "docs";
   $("#logo .ai").hidden = !agentSide;
   $("#logo").href = agentSide ? "#human" : "#agent";
   $("#logo").title = agentSide ? "Switch to the human website" : "Switch to the agent website";
   document.title = agentSide ? "KleinKramAI — for agents" : "KleinKram — Kleinanzeigen München";
   if (v === "docs") loadDocs();
-  $("#site").scrollTop = 0;
+  if (v === "listing") showListing(decodeURIComponent(h.slice("listing/".length)));
+  if (v === "human" && human.scroll != null) { $("#site").scrollTop = human.scroll; human.scroll = null; } else $("#site").scrollTop = 0;
 }
 addEventListener("hashchange", route);
 
@@ -339,14 +370,18 @@ async function search(page = 1) {
   const q = $("#q").value;
   if (q !== human.q) { human.pagesSeen = new Set(); human.q = q; }
   document.querySelectorAll("#cats button").forEach((b) => b.classList.toggle("on", b.dataset.q.toLowerCase() === q.trim().toLowerCase()));
+  human.loading = true;
   const r = await (await fetch(`/api/search?q=${encodeURIComponent(q)}&page=${page}&min=${human.min ?? ""}&max=${human.max ?? ""}`)).json();
   renderFacets(r);
+  human.loading = false;
   human.pagesSeen.add(page);
   $("#meta").innerHTML = `<b>${r.total.toLocaleString("de")} Ergebnisse</b> für „${esc(q)}“ in ${esc($("#loc").value)} · Seite ${page} von ${r.pages}
     <span class="pill">👀 You have looked at ${human.pagesSeen.size}/${r.pages} pages. A computer-use agent would need ~${Math.max(1, Math.round(r.pages * 25 / 60))} min to read them all.</span>`;
-  $("#results").innerHTML = r.items.map((l, i) => (i > 0 && i % 5 === 0 ? `<div class="adInline">${adSlot(page * 7 + i, 760, 120)}</div>` : "") + `<div class="ad">${l.images[0] ? `<img loading="lazy" src="${esc(l.images[0])}" alt="">` : `<div class="noimg">Kein Bild</div>`}
+  $("#results").innerHTML = r.items.map((l, i) => (i > 0 && i % 5 === 0 ? `<div class="adInline">${adSlot(page * 7 + i, 760, 120)}</div>` : "") + `<a class="ad" href="#listing/${encodeURIComponent(l.id)}" data-id="${esc(l.id)}">${l.images[0] ? `<img loading="lazy" src="${esc(l.images[0])}" alt="">` : `<div class="noimg">Kein Bild</div>`}
     <div><h3>${esc(l.title)}</h3><p>${esc(l.description)}</p></div>
-    <div class="right"><div class="price">${l.price_type === "free" ? "Zu verschenken" : l.price_eur == null ? "VB" : l.price_eur + " €" + (l.price_type === "VB" ? " VB" : "")}</div><div class="loc">${esc(l.location)}</div><div class="loc">${esc(l.posted_at)}</div></div></div>`).join("");
+    <div class="right"><div class="price">${l.price_type === "free" ? "Zu verschenken" : l.price_eur == null ? "VB" : l.price_eur + " €" + (l.price_type === "VB" ? " VB" : "")}</div><div class="loc">${esc(l.location)}</div><div class="loc">${esc(l.posted_at)}</div></div></a>`).join("");
+  document.querySelectorAll("#results a.ad").forEach((a) => a.addEventListener("click", () => { human.scroll = $("#site").scrollTop; }));
+  human.page = page; human.pages = r.pages; human.total = r.total; human.items = r.items;
   $("#pager").innerHTML = Array.from({ length: r.pages }, (_, i) => `<button class="${i + 1 === page ? "on" : ""}" data-p="${i + 1}">${i + 1}</button>`).join("");
   document.querySelectorAll("#pager button").forEach((b) => (b.onclick = () => { search(+b.dataset.p); $("#site").scrollTop = 0; }));
 }
@@ -361,6 +396,138 @@ function renderFacets(r) {
   document.querySelectorAll("#facets a[data-q]").forEach((a) => (a.onclick = () => { $("#q").value = a.dataset.q; search(1); }));
   $("#applyFilters").onclick = () => { const v = (id) => ($(id).value === "" ? null : Number($(id).value)); human.min = v("#pMin"); human.max = v("#pMax"); search(1); };
 }
+
+// ---------------- listing detail page ----------------
+const fmtPrice = (l) => (l.price_type === "free" ? "Zu verschenken" : l.price_eur == null ? "VB" : l.price_eur + " €" + (l.price_type === "VB" ? " VB" : ""));
+const current = { listing: null };
+async function showListing(id) {
+  const box = $("#listing");
+  box.innerHTML = `<p class="note">Lädt…</p>`;
+  const res = await fetch("/api/listing/" + encodeURIComponent(id));
+  if (!res.ok) { box.innerHTML = `<div class="lcard">Anzeige nicht gefunden. <a href="#human">Zurück zur Suche</a></div>`; current.listing = null; return null; }
+  const l = await res.json(); current.listing = l;
+  const photos = l.images.filter((s) => s.startsWith("/")).concat(l.images.filter((s) => !s.startsWith("/"))).slice(0, 5);
+  box.innerHTML = `<div class="leader">${adSlot(2, 728, 90)}</div>
+    <div class="crumb2"><a id="backToResults">‹ Zurück zu den Ergebnissen</a> · München › ${esc(l.category[0].toUpperCase() + l.category.slice(1))}</div>
+    <div class="lst">
+      <div>
+        <div class="lcard gallery"><img class="main" id="mainPhoto" src="${esc(photos[0] || "")}" alt="${esc(l.title)}">
+          ${photos.length > 1 ? `<div class="thumbs">${photos.map((p, i) => `<img src="${esc(p)}" data-i="${i}" class="${i ? "" : "on"}" alt="Foto ${i + 1}">`).join("")}</div>` : ""}</div>
+        <div class="lcard"><div class="lprice">${esc(fmtPrice(l))}</div><h1>${esc(l.title)}</h1>
+          <div class="lmeta"><span>📍 ${esc(l.location)}</span><span>📅 ${esc(l.posted_at)}</span><span>Anzeigen-ID ${esc(l.id.replace(/^ka-/, ""))}</span></div></div>
+        <div class="lcard"><h3 style="margin-top:0">Details</h3><dl class="ldl"><dt>Art</dt><dd>${esc(l.category)}</dd><dt>Preis</dt><dd>${esc(fmtPrice(l))}</dd><dt>Ort</dt><dd>${esc(l.location)}</dd><dt>Versand</dt><dd>Nur Abholung</dd></dl></div>
+        <div class="lcard"><h3 style="margin-top:0">Beschreibung</h3><div class="ldesc">${esc(l.description || "Keine Beschreibung.")}</div></div>
+        <div class="adInline">${adSlot(5, 760, 120)}</div>
+      </div>
+      <div>
+        <div class="lcard seller"><div class="av">${esc(l.seller.name[0])}</div><b>${esc(l.seller.name)}</b><small>Privater Nutzer · aktiv seit ${l.seller.since}</small><small>${esc(l.seller.rating)} · antwortet ${esc(l.seller.responds)}</small>
+          <div style="clear:both"></div>
+          <button class="btn" id="contactBtn" type="button">✉ Nachricht schreiben</button>
+          <div class="contact" id="contactForm" hidden>
+            <label for="cMsg">Deine Nachricht</label><textarea id="cMsg">Hallo, ist der Artikel noch verfügbar?</textarea>
+            <label for="cName">Dein Name</label><input id="cName" autocomplete="name">
+            <button class="btn" id="cSend" type="button" style="width:100%;justify-content:center;margin-top:10px">Nachricht senden</button>
+          </div>
+          <div id="contactDone"></div>
+          ${l.url ? `<a class="ext" href="${esc(l.url)}" target="_blank" rel="noopener">Auf Kleinanzeigen ansehen ↗</a>` : ""}
+        </div>
+        <div class="sky">${adSlot(1, 300, 600)}</div>
+      </div>
+    </div>`;
+  $("#backToResults").onclick = () => history.length > 1 ? history.back() : (location.hash = "#human");
+  document.querySelectorAll(".gallery .thumbs img").forEach((t) => (t.onclick = () => { $("#mainPhoto").src = t.src; document.querySelectorAll(".gallery .thumbs img").forEach((x) => x.classList.toggle("on", x === t)); }));
+  $("#contactBtn").onclick = () => { $("#contactForm").hidden = false; $("#contactBtn").hidden = true; $("#cMsg").focus(); };
+  $("#cSend").onclick = () => sendContact(l.id, $("#cMsg").value, $("#cName").value, "web");
+  return l;
+}
+async function sendContact(id, message, name, via) {
+  const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ listing_id: id, message, name, via }) });
+  const j = await r.json();
+  if (!r.ok) { toast(j.error || "Senden fehlgeschlagen"); throw new Error(j.error || "send failed"); }
+  if (current.listing?.id === id && $("#contactDone")) { $("#contactForm").hidden = true; $("#contactBtn").hidden = true; $("#contactDone").innerHTML = `<div class="sent">✓ Nachricht gesendet</div>`; }
+  return j;
+}
+
+// ---------------- WebMCP: the same website, operable by an agent without a cursor ----------------
+// Spec: https://webmachinelearning.github.io/webmcp/ (document.modelContext). Chrome's earlier preview used navigator.modelContext.
+// Where neither exists, a small polyfill with the same shape lets harnesses (e.g. eval/web-benchmark.ts) call the tools.
+(function setupWebMcp() {
+  const native = document.modelContext || navigator.modelContext;
+  const mc = native || (() => {
+    const tools = new Map();
+    const api = {
+      polyfill: true,
+      async registerTool(tool, options = {}) {
+        if (!tool?.name || !tool?.description || typeof tool.execute !== "function") throw new TypeError("name, description and execute are required");
+        if (tools.has(tool.name)) throw new DOMException(`Tool ${tool.name} already registered`, "InvalidStateError");
+        tools.set(tool.name, tool);
+        options.signal?.addEventListener("abort", () => tools.delete(tool.name));
+      },
+      async getTools() { return [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ execute, ...t }) => t); },
+      async executeTool(tool, input = {}) {
+        const t = tools.get(typeof tool === "string" ? tool : tool?.name);
+        if (!t) throw new DOMException("Unknown tool", "NotFoundError");
+        return JSON.stringify(await t.execute(input, {}));
+      },
+    };
+    try { Object.defineProperty(document, "modelContext", { value: api, configurable: true }); } catch { window.modelContext = api; }
+    return api;
+  })();
+  const waitFor = async (cond, ms = 5000) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ms) throw new Error("timeout"); await new Promise((r) => setTimeout(r, 30)); } };
+  const results = () => ({ query: human.q, page: human.page, pages: human.pages, total: human.total,
+    results: (human.items || []).map((l) => ({ listing_id: l.id, title: l.title, price: fmtPrice(l), location: l.location, posted_at: l.posted_at, snippet: (l.description || "").slice(0, 160) })) });
+  const goPage = async (p) => {
+    if (location.hash.startsWith("#listing/")) { location.hash = "#human"; }
+    await search(p); $("#site").scrollTop = 0; return results();
+  };
+  const details = (l) => ({ listing_id: l.id, title: l.title, price: fmtPrice(l), location: l.location, posted_at: l.posted_at, category: l.category, description: l.description, seller: l.seller.name, photos: l.images.filter((s) => s.startsWith("/")).length, kleinanzeigen_url: l.url });
+  const open = async (id) => {
+    if (current.listing?.id === id && !$("#listing").hidden) return current.listing;
+    location.hash = "#listing/" + encodeURIComponent(id);
+    await waitFor(() => current.listing?.id === id || $("#listing").textContent.includes("nicht gefunden"));
+    if (current.listing?.id !== id) throw new Error(`No listing ${id}`);
+    return current.listing;
+  };
+  const TOOLS = [
+    { name: "search_listings", title: "Search listings", annotations: { readOnlyHint: true },
+      description: "Search KleinKram (second-hand marketplace, Munich) like the search box does. Returns page 1 of the results (25 per page, newest first) with listing ids.",
+      inputSchema: { type: "object", properties: { query: { type: "string", description: "Search words, e.g. 'Kommode'" }, min_price: { type: "number" }, max_price: { type: "number", description: "EUR" } }, required: ["query"] },
+      execute: async ({ query, min_price, max_price }) => { $("#q").value = query; human.min = min_price ?? null; human.max = max_price ?? null; return goPage(1); } },
+    { name: "get_results", title: "Current results", annotations: { readOnlyHint: true },
+      description: "Return the result page that is currently shown.", inputSchema: { type: "object", properties: {} }, execute: async () => results() },
+    { name: "next_page", title: "Next page", annotations: { readOnlyHint: true },
+      description: "Go to the next page of search results.", inputSchema: { type: "object", properties: {} },
+      execute: async () => { if ((human.page || 1) >= (human.pages || 1)) return { ...results(), note: "Already on the last page." }; return goPage((human.page || 1) + 1); } },
+    { name: "previous_page", title: "Previous page", annotations: { readOnlyHint: true },
+      description: "Go to the previous page of search results.", inputSchema: { type: "object", properties: {} },
+      execute: async () => goPage(Math.max(1, (human.page || 1) - 1)) },
+    { name: "go_to_page", title: "Go to page", annotations: { readOnlyHint: true },
+      description: "Jump to a specific page of the current search results.", inputSchema: { type: "object", properties: { page: { type: "integer", minimum: 1 } }, required: ["page"] },
+      execute: async ({ page }) => goPage(Math.min(Math.max(1, page), human.pages || 1)) },
+    { name: "open_listing", title: "Open listing", annotations: { readOnlyHint: true },
+      description: "Open a listing's page and return its details: title, price, location, full description, seller and the link to the original Kleinanzeigen ad.",
+      inputSchema: { type: "object", properties: { listing_id: { type: "string" } }, required: ["listing_id"] },
+      execute: async ({ listing_id }) => details(await open(listing_id)) },
+    { name: "get_listing_photo", title: "Listing photo", annotations: { readOnlyHint: true },
+      description: "Return the URL of a listing's main photo, to look at what the item actually looks like.",
+      inputSchema: { type: "object", properties: { listing_id: { type: "string" } }, required: ["listing_id"] },
+      execute: async ({ listing_id }) => { const l = await open(listing_id); const src = l.images.find((s) => s.startsWith("/")); return { listing_id, image_url: src ? location.origin + src : null }; } },
+    { name: "contact_seller", title: "Contact seller", annotations: { consequentialHint: true },
+      description: "Send a message to the seller of a listing through the listing's contact form.",
+      inputSchema: { type: "object", properties: { listing_id: { type: "string" }, message: { type: "string" }, name: { type: "string", description: "Name the message is signed with" } }, required: ["listing_id", "message"] },
+      execute: async ({ listing_id, message, name }) => {
+        await open(listing_id);
+        $("#contactBtn").click(); $("#cMsg").value = message; $("#cName").value = name || "";
+        const j = await sendContact(listing_id, message, name, "webmcp");
+        return { sent: true, message_id: j.id, listing_id };
+      } },
+    { name: "go_back", title: "Back", annotations: { readOnlyHint: true },
+      description: "Go back to the result list from a listing page.", inputSchema: { type: "object", properties: {} },
+      execute: async () => { location.hash = "#human"; await waitFor(() => !$("#human").hidden); return results(); } },
+  ];
+  for (const t of TOOLS) mc.registerTool(t).catch((e) => console.warn("WebMCP registerTool failed", t.name, e));
+  window.__webmcpReady = true;
+})();
 
 // ---- fake ads: made-up brands, animated SVG, the clutter a computer-use agent has to read past ----
 const ADS = [
@@ -523,9 +690,14 @@ function paintRows() {
 // ---------------- boot ----------------
 route();
 search(1);
-const peelParam = new URLSearchParams(location.search).get("peel"); // ?peel=50 opens with 50% of the hood revealed
-setSplit(peelParam != null ? 100 - Number(peelParam) : Number(store.get("split")) || 100, false);
-addEventListener("resize", () => setSplit(split, false));
+if (new URLSearchParams(location.search).has("nohood")) {
+  // Benchmark mode: the page is only the marketplace, with no way to peek at the agent database.
+  $("#divider").remove(); $("#hood").remove(); document.querySelector(".curl").remove(); document.querySelector(".benchLink")?.remove(); es.close();
+} else {
+  const peelParam = new URLSearchParams(location.search).get("peel"); // ?peel=50 opens with 50% of the hood revealed
+  setSplit(peelParam != null ? 100 - Number(peelParam) : Number(store.get("split")) || 100, false);
+  addEventListener("resize", () => setSplit(split, false));
+}
 </script>
 </body>
 </html>

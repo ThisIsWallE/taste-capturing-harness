@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "INCLUDE_SYNTHETIC=1 tsx --test tests/*.test.ts",
     "desktop-config": "tsx scripts/desktop-config.ts",
-    "tunnel": "npx -y cloudflared tunnel --url http://localhost:3000"
+    "tunnel": "npx -y cloudflared tunnel --url http://localhost:3000",
+    "bench:web": "tsx eval/web-benchmark.ts"
   },
   "engines": {
     "node": ">=20"
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
+    "puppeteer-core": "^24.43.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

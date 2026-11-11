@@ -9,6 +9,7 @@ import path from "node:path";
 import { z } from "zod";
 import { allListings, getListing, query } from "./db.ts";
 import { DATA_DIR } from "./store.ts";
+import { sendMessage } from "./contact.ts";
 import { STYLES, COLOR_FAMILIES, MATERIALS, FINISHES, ERAS, LEGS, HANDLES, SIZE_CLASSES, CONDITIONS, VIBES, type Listing } from "./types.ts";
 import { vocabulary } from "../taste/features.ts";
 import { commitSession, loadProfile, renderMarkdown, saveProfile } from "../taste/profile.ts";
@@ -278,6 +279,20 @@ export const TOOLS: ToolDef[] = [
     handler: () => {
       const v = vocabulary(allListings());
       return { text: v.join(", "), data: { vocabulary: v } };
+    },
+  },
+  {
+    name: "contact_seller",
+    title: "Contact seller",
+    description: "Send a message to the seller of a listing (e.g. to ask whether it is still available or to arrange pickup). Only call this when the user asked you to contact the seller, and use their wording or confirm the text with them.",
+    input: {
+      listing_id: z.string(),
+      message: z.string().describe("The message to the seller, in German or English"),
+      name: z.string().optional().describe("Name the message is signed with"),
+    },
+    handler: ({ listing_id, message, name }) => {
+      const m = sendMessage({ listing_id, message, name, via: "mcp" });
+      return { text: `Message ${m.id} sent to the seller of ${listing_id}.`, data: { message: m } };
     },
   },
   // ---- app-only tools: used by the board UI, hidden from the model ----

@@ -24,6 +24,7 @@ npm start           # http://localhost:3000
 ```
 
 - `http://localhost:3000`: the story slides (arrow keys / clicker; the last slide opens the shop).
+Hosted demo: https://taste-capturing-harness.vercel.app (redeploy with `npm run deploy`; sessions there live in the function's `/tmp` and reset on a cold start).
 - `http://localhost:3000/shop`: the marketplace. Toggle **Human website ⇄ Agent website**, and flip **"What's behind the hood?"** to see the live protocol, the database with photo transcriptions and `taste.md`. In Agent mode, send the prefilled message to watch a scripted agent drive the real tools and host the real MCP App.
 - `http://localhost:3000/board?q=Kommode`: the taste board on its own.
 - `http://localhost:3000/mcp`: the MCP endpoint (Streamable HTTP).

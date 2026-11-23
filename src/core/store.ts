@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const ROOT = process.env.TASTE_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const DATA_DIR = process.env.TASTE_DATA_DIR ?? path.join(ROOT, "data");
 export const PROFILE_DIR = process.env.TASTE_PROFILE_DIR ?? path.join(DATA_DIR, "profile");
 export const SESSION_DIR = path.join(DATA_DIR, "sessions");

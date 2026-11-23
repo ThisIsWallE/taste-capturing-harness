@@ -1,0 +1,12 @@
+node_modules
+.git
+.claude
+eval
+docs
+tests
+scripts
+skills
+data/*
+!data/images
+!data/listings.json
+src

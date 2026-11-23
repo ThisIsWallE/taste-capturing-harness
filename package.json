@@ -17,7 +17,9 @@
     "test": "INCLUDE_SYNTHETIC=1 tsx --test tests/*.test.ts",
     "desktop-config": "tsx scripts/desktop-config.ts",
     "tunnel": "npx -y cloudflared tunnel --url http://localhost:3000",
-    "bench:web": "tsx eval/web-benchmark.ts"
+    "bench:web": "tsx eval/web-benchmark.ts",
+    "build:vercel": "esbuild src/vercel.ts --bundle --platform=node --format=esm --target=node20 --outfile=api/index.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "deploy": "npm run build:vercel && npx -y vercel@latest deploy --prod"
   },
   "engines": {
     "node": ">=20"

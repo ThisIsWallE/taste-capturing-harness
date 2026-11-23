@@ -8,3 +8,5 @@ data/holdout/
 data/messages/
 data/benchmark/
 data/events/
+api/
+.vercel

@@ -1,14 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "echo prebundled",
-  "buildCommand": "echo prebundled",
-  "outputDirectory": "public",
-  "functions": {
-    "api/index.mjs": {
-      "includeFiles": "{data/images/**,data/listings.json,data/benchmark/*.json,eval/results/**,web/**,ui/**}",
-      "maxDuration": 60
-    }
-  },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.mjs" }]
+  "installCommand": "npm install --no-audit --no-fund",
+  "buildCommand": "node scripts/build-vercel.mjs"
 }

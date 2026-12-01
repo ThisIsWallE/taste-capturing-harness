@@ -151,7 +151,8 @@ taste session, then `npm run holdout -- score <session_id>` for nDCG@3 and preci
 | `npm run bench:web` | live benchmark (see above) |
 | `npm run holdout -- …` | one-shot human test set |
 | `npm run scrape` / `npm run transcribe` | collect listings / describe their photos with Claude Haiku (needs `ANTHROPIC_API_KEY`) |
-| `npm run deploy` | bundle and deploy to Vercel (needs a Vercel login) |
+| `npm run build:vercel` | build the hosted demo into `.vercel/output` (Vercel runs this on every push to `main`) |
+| `npm run deploy` | deploy from your checkout with the Vercel CLI; unlike a git deploy, it includes your local ground truth |
 
 ## Data, privacy and security
 
@@ -162,7 +163,8 @@ taste session, then `npm run holdout -- score <session_id>` for nDCG@3 and preci
   Check the site's terms before you scrape anything yourself.
 - **Personal data stays local:** taste profiles, sessions, messages and the benchmark ground truth live in
   `data/` and are gitignored. On the hosted demo they live in the function's `/tmp` and reset on a cold start
-  (the deploy ships a copy of the benchmark ground truth; set `TASTE_READONLY_LAB=1` to make it read-only).
+  (a CLI deploy ships a copy of your local benchmark ground truth; a git deploy uses the snapshot stored with each
+  benchmark run; set `TASTE_READONLY_LAB=1` to make the ground truth read-only).
 - **Nothing is ever sent to a seller.** "Contact seller" only appends to `data/messages/messages.jsonl`.
 - No secrets live in the repository: the API key is read from `ANTHROPIC_API_KEY` at run time, and only the
   scripts and the benchmark use it. The web server never calls a paid API.

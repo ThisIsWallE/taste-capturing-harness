@@ -582,6 +582,30 @@ function tradeoff(G, { w = 760, h = 300 } = {}) {
   return `<svg viewBox="0 0 ${w} ${h}" class="chart" role="img">${grid}${axes}${marks}</svg>`;
 }
 
+/** Every single run: time (log x) against quality, colour = approach, hollow = without taste, filled = with taste.
+ *  No jitter: runs with the same score line up, and overlaps show up as darker dots. */
+function scatterAll(runs, { w = 760, h = 300 } = {}, sets = []) {
+  const rs = runs.filter((x) => x.seconds > 0 && x.score?.ndcg3 != null);
+  const tmin = Math.min(...rs.map((x) => x.seconds)) / 1.3, tmax = Math.max(...rs.map((x) => x.seconds)) * 1.3;
+  const L = 56, R = w - 20, T = 16, B = h - 46;
+  const X = (s) => L + ((R - L) * (Math.log(s) - Math.log(tmin))) / (Math.log(tmax) - Math.log(tmin));
+  const Y = (q) => B - (B - T) * q;
+  const ticks = [5, 10, 20, 50, 100, 200, 500, 1000].filter((t) => t >= tmin && t <= tmax);
+  const grid = ticks.map((t) => `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${B}" class="grid"/><text x="${X(t)}" y="${B + 18}" class="tick" text-anchor="middle">${t} s</text>`).join("")
+    + [0, 0.25, 0.5, 0.75, 1].map((q) => `<line x1="${L}" x2="${R}" y1="${Y(q)}" y2="${Y(q)}" class="grid"/><text x="${L - 8}" y="${Y(q) + 4}" class="tick" text-anchor="end">${q.toFixed(2)}</text>`).join("");
+  const axes = `<text x="${(L + R) / 2}" y="${h - 6}" class="tick" text-anchor="middle">time per task (log scale) →</text><text transform="translate(14 ${(T + B) / 2}) rotate(-90)" class="tick" text-anchor="middle">quality (nDCG@3) →</text>`;
+  const setLabel = Object.fromEntries(sets.map((s) => [s.key, s.label]));
+  // "without" first, so the filled "with taste" dots sit on top
+  const dots = [...rs].sort((a, b) => Number(a.taste) - Number(b.taste)).map((x) => {
+    const c = COLOR[x.mode], cx = X(x.seconds).toFixed(1), cy = Y(x.score.ndcg3).toFixed(1);
+    const tip = `${SHORT[x.mode]} · ${setLabel[x.set] ?? x.set} · trial ${x.trial ?? 1} · ${x.taste ? "with" : "without"} taste: ${f2(x.score.ndcg3)} in ${x.seconds.toFixed(0)} s`;
+    return x.taste
+      ? `<circle class="mark" data-tip="${esc(tip)}" cx="${cx}" cy="${cy}" r="5" fill="${c}" fill-opacity=".55" stroke="#fff" stroke-width="1"/>`
+      : `<circle class="mark" data-tip="${esc(tip)}" cx="${cx}" cy="${cy}" r="4.5" fill="#fff" fill-opacity=".6" stroke="${c}" stroke-opacity=".7" stroke-width="1.6"/>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart" role="img" aria-label="Scatter plot of ${rs.length} runs: time against quality">${grid}${axes}${dots}</svg>`;
+}
+
 /** A viewBox shaped like the space a chart gets on the slide, so it fills the page instead of letterboxing. */
 function fitChart() {
   const pad = Math.max(16, Math.min(96, innerWidth * 0.05));
@@ -641,6 +665,16 @@ function buildSlides(raw, sets) {
   S.push({ kicker: "Finding 3 · Trade-off", title: best[0] === "mcp" ? "The agent-native database is fastest and most accurate" : `DB + MCP: ${Math.round((mcpShare ?? 0) * 100)}% of the best quality in ${speed && best[0] === "cu" ? `1/${Math.round(speed)}` : "a fraction"} of the time`,
     body: tradeoff(G, box) + `<div class="legend"><span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#6b716b" stroke-width="2"/></svg> without taste</span><span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="6" fill="#6b716b"/></svg> with taste feedback</span><span>up and to the left is better</span></div>`,
     foot: "Each arrow is one approach: what the taste feedback changes in quality and in time." });
+
+  // 6 · every run: the averages above, unpacked
+  const pct = (xs, p) => { const v = [...xs].sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.floor(p * v.length))]; };
+  const spread = have.map(([m]) => { const t = raw.runs.filter((x) => x.mode === m && x.taste).map((x) => x.seconds); return { m, lo: pct(t, 0.1), mid: pct(t, 0.5), hi: pct(t, 0.9) }; }).sort((a, b) => a.mid - b.mid);
+  // the approaches are "separated in time" when 80% of each approach's runs (p10–p90) do not overlap with the next
+  const apart = spread.every((s, i) => i === 0 || spread[i - 1].hi < s.lo);
+  const nRuns = raw.runs.filter((x) => x.score?.ndcg3 != null).length;
+  S.push({ kicker: "All runs", title: apart ? `Across all ${nRuns} runs, time separates the approaches and quality varies within each` : `All ${nRuns} runs, by time and quality`,
+    body: scatterAll(raw.runs, box, sets) + `<div class="legend">${have.map(([m]) => `<span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="6" fill="${COLOR[m]}"/></svg> ${esc(SHORT[m])}</span>`).join("")}<span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#6b716b" stroke-width="2"/></svg> without taste</span><span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="6" fill="#6b716b"/></svg> with taste feedback</span></div>`,
+    foot: `One dot per run (set × trial × with/without taste). Median time with taste: ${spread.map((s) => `${esc(SHORT[s.m].replace("Agent-native DB + MCP", "DB + MCP"))} ${s.mid.toFixed(0)} s`).join(" · ")}. Hover a dot for its set and trial.` });
 
   return S;
 }

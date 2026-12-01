@@ -19,6 +19,16 @@ shows a moodboard, returns a top 3 with reasons, and remembers what it learned i
 | **Taste board (MCP App in Claude)** | **Top 3 + moodboard** |
 | ![Swipe board](docs/img/board.jpg) | ![Results](docs/img/results.jpg) |
 
+### In Claude
+
+*"Please find me a nice lamp in Munich from Kleinkram! Not too expensive!"*: the whole flow runs inside the chat.
+
+| 1 · Swipe until 5 likes | 2 · "Is this you?" moodboard |
+|---|---|
+| ![Swipe board in Claude](docs/img/claude-board.jpg) | ![Moodboard in Claude](docs/img/claude-moodboard.jpg) |
+| **3 · Matches, best first: select your favourites** | **4 · Editable messages to the sellers** |
+| ![Matches in Claude](docs/img/claude-matches.jpg) | ![Seller messages in Claude](docs/img/claude-messages.jpg) |
+
 ## Key result
 
 > **Five quick reactions from the user make every agent pick better, and the agent-native database gets there 15× faster and 5.5× cheaper than computer use.**

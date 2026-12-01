@@ -16,8 +16,6 @@ shows a moodboard, returns a top 3 with reasons, and remembers what it learned i
 | Human website | Agent website + "under the hood" |
 |---|---|
 | ![Human website](docs/img/human-site.jpg) | ![Agent website with the live protocol](docs/img/under-the-hood.jpg) |
-| **Taste board (MCP App in Claude)** | **Top 3 + moodboard** |
-| ![Swipe board](docs/img/board.jpg) | ![Results](docs/img/results.jpg) |
 
 ### In Claude
 

@@ -187,7 +187,7 @@
   /* --claim is shared with fitChart(), which reserves room for a 2-line title */
   :root { --claim: clamp(26px, min(4vw, 7vh), 84px); }
   .kicker { font-size: clamp(12px, 1.1vw, 20px); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--g); }
-  .claim { font-size: var(--claim); line-height: 1.1; letter-spacing: -.03em; margin: 12px 0 clamp(16px, 3vh, 40px); max-width: 24ch; font-weight: 800; text-wrap: balance; }
+  .claim { font-size: var(--claim); line-height: 1.1; letter-spacing: -.03em; margin: 12px 0 clamp(16px, 3vh, 40px); font-weight: 800; text-wrap: balance; }
   .sbody { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 0; }
   .sbody svg.chart { max-height: calc(100dvh - var(--topH, 54px) - 320px - 2.3 * var(--claim)); min-height: 200px; }
   .sfoot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 16px; color: var(--muted); font-size: clamp(13px, .9vw, 17px); }
@@ -211,14 +211,14 @@
   .heroNums span { display: block; margin-top: 10px; font-weight: 600; font-size: clamp(16px, 1.5vw, 28px); } .heroNums small { color: var(--muted); font-weight: 400; font-size: clamp(13px, .95vw, 18px); }
   svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
   svg.chart .grid { stroke: var(--line); stroke-width: 1; }
-  svg.chart .tick { fill: var(--muted); font-size: 12px; }
-  svg.chart .rl { fill: var(--ink); font-size: 15px; font-weight: 600; } svg.chart .rl.sm { font-size: 13px; }
-  svg.chart .vl { fill: var(--ink); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } svg.chart .vl.sm { font-size: 13px; }
+  svg.chart .tick { fill: var(--muted); font-size: 13px; }
+  svg.chart .rl { fill: var(--ink); font-size: 16px; font-weight: 600; } svg.chart .rl.sm { font-size: 14px; }
+  svg.chart .vl { fill: var(--ink); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; } svg.chart .vl.sm { font-size: 15px; }
   svg.chart .muted { fill: var(--muted); font-weight: 500; }
   svg.chart .mark:hover circle, svg.chart .mark:hover rect[rx] { filter: brightness(1.08); }
-  .legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13px; } .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend { display: flex; gap: 1.4em; flex-wrap: wrap; color: var(--muted); font-size: clamp(13px, 1.2vw, 22px); } .legend span { display: inline-flex; align-items: center; gap: .45em; } .legend svg { width: 1em; height: 1em; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; } @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
-  .two h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .two h4 { margin: 0 0 6px; font-size: clamp(13px, 1.1vw, 20px); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .muted { color: var(--muted); }
   .tip { position: fixed; z-index: 60; background: var(--ink); color: #fff; font-size: 12.5px; padding: 6px 9px; border-radius: 7px; pointer-events: none; max-width: 320px; }
   .ro { background: var(--gSoft); border: 1px solid #cfe3b4; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
@@ -588,7 +588,9 @@ function fitChart() {
   const W = Math.max(300, Math.min(innerWidth - 2 * pad, 1500));
   const claim = Math.max(26, Math.min(84, innerWidth * 0.04, innerHeight * 0.07)); // = --claim in CSS
   const H = Math.max(200, innerHeight - $(".top").offsetHeight - 320 - 2.3 * claim); // kicker + 2-line claim + legend + foot + paddings
-  const w = Math.max(640, W / 1.2); // text ~1.2× on large screens, never tiny on phones
+  // a narrower viewBox = larger text: chart text grows with the screen (≈1× at 800px wide, up to 2.2×)
+  const scale = Math.max(1, Math.min(2.2, W / 800));
+  const w = Math.max(560, W / scale);
   return { w, h: Math.max(260, Math.min(w * 0.75, (w * H) / W)) };
 }
 
@@ -619,7 +621,7 @@ function buildSlides(raw, sets) {
   // 3 · taste feedback
   S.push({ kicker: "Finding 1 · Taste", title: allUp ? "Taste feedback improves every approach" : `Taste feedback improves ${gain.filter((d) => d > 0).length} of ${have.length} approaches`,
     body: dumbbell(have.map(([m, name]) => ({ name, color: COLOR[m], a: G.get(m, false).q, b: G.get(m, true).q })), { w: box.w, rowH: Math.max(54, Math.min(120, (box.h - 34) / have.length)), label: 200 })
-      + `<div class="legend"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#6b716b" stroke-width="2"/></svg> without taste (call 1)</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#6b716b"/></svg> with taste feedback (call 2)</span></div>`,
+      + `<div class="legend"><span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#6b716b" stroke-width="2"/></svg> without taste (call 1)</span><span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="6" fill="#6b716b"/></svg> with taste feedback (call 2)</span></div>`,
     foot: `Without feedback, no approach gets past ${f2(Math.max(...have.map(([m]) => G.get(m, false).q)))}: knowing the shop is not the same as knowing what the user likes.` });
 
   // 4 · speed and cost
@@ -633,7 +635,7 @@ function buildSlides(raw, sets) {
   // 5 · trade-off
   const mcpShare = mcp && best ? mcp.q / best[1] : null;
   S.push({ kicker: "Finding 3 · Trade-off", title: best[0] === "mcp" ? "The agent-native database is fastest and most accurate" : `DB + MCP: ${Math.round((mcpShare ?? 0) * 100)}% of the best quality in ${speed && best[0] === "cu" ? `1/${Math.round(speed)}` : "a fraction"} of the time`,
-    body: tradeoff(G, box) + `<div class="legend"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#6b716b" stroke-width="2"/></svg> without taste</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#6b716b"/></svg> with taste feedback</span><span>up and to the left is better</span></div>`,
+    body: tradeoff(G, box) + `<div class="legend"><span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#6b716b" stroke-width="2"/></svg> without taste</span><span><svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="6" fill="#6b716b"/></svg> with taste feedback</span><span>up and to the left is better</span></div>`,
     foot: "Each arrow is one approach: what the taste feedback changes in quality and in time." });
 
   return S;

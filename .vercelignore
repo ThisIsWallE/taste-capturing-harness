@@ -10,4 +10,5 @@ skills
 data/*
 !data/images
 !data/listings.json
+!data/benchmark
 src

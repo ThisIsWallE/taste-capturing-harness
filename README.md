@@ -161,8 +161,8 @@ taste session, then `npm run holdout -- score <session_id>` for nDCG@3 and preci
   and texts belong to their authors. If you are the author of a listing and want it removed, please open an issue.
   Check the site's terms before you scrape anything yourself.
 - **Personal data stays local:** taste profiles, sessions, messages and the benchmark ground truth live in
-  `data/` and are gitignored. On the hosted demo they live in the function's `/tmp`, reset on a cold start, and
-  the benchmark ground truth is read-only.
+  `data/` and are gitignored. On the hosted demo they live in the function's `/tmp` and reset on a cold start
+  (the deploy ships a copy of the benchmark ground truth; set `TASTE_READONLY_LAB=1` to make it read-only).
 - **Nothing is ever sent to a seller.** "Contact seller" only appends to `data/messages/messages.jsonl`.
 - No secrets live in the repository: the API key is read from `ANTHROPIC_API_KEY` at run time, and only the
   scripts and the benchmark use it. The web server never calls a paid API.

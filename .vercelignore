@@ -1,7 +1,8 @@
 node_modules
 .git
 .claude
-eval
+eval/*
+!eval/results
 docs
 tests
 scripts
@@ -9,4 +10,5 @@ skills
 data/*
 !data/images
 !data/listings.json
+!data/benchmark
 src

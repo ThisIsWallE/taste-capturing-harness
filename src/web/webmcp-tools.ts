@@ -92,6 +92,4 @@ export const WEBMCP_TOOLS: WebMcpToolDef[] = [
     inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] } },
   { name: "click_send_message", title: "Click \"Nachricht senden\"", page: "listing", annotations: { consequentialHint: true },
     description: "Click \"Nachricht senden\": sends the message in the form to the seller.", inputSchema: none },
-  { name: "click_view_on_kleinanzeigen", title: "Click \"Auf Kleinanzeigen ansehen\"", page: "listing",
-    description: "Click the link to the original ad on kleinanzeigen.de. It opens in a new tab; returns its URL.", inputSchema: none },
 ];

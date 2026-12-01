@@ -80,7 +80,7 @@ export const loadGT = (set = "kommode"): GroundTruth => {
 };
 const save = (g: GroundTruth) => writeJson(FILE(g.set), { ...g, updated_at: new Date().toISOString() });
 
-/** Everything the user should judge: transcribed real listings of the set's categories. */
+/** Everything the user should judge: transcribed listings of the set's categories. */
 export const pool = (g: GroundTruth): Listing[] => { const cats = benchSet(g.set).categories; return allListings().filter((l) => cats.includes(l.category) && l.transcription); };
 
 function model(g: GroundTruth) {

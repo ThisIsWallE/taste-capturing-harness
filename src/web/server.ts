@@ -1,6 +1,6 @@
 /**
  * Web server for the demo:
- *   /                 Kleinanzeigen-style marketplace with a Human ⇄ Agent toggle and an "under the hood" drawer
+ *   /                 classifieds-style demo marketplace with a Human ⇄ Agent toggle and an "under the hood" drawer
  *   /board?session=   the taste board standalone (fallback for clients that can't render MCP Apps, e.g. a terminal)
  *   /mcp              Streamable-HTTP MCP endpoint (add as a custom connector in Claude via a tunnel)
  *   /api/*            JSON API used by the pages
@@ -259,7 +259,7 @@ export function docsMarkdown(origin: string) {
 
 function llmsTxt() {
   return [
-    "# Kleinanzeigen-for-agents (demo)",
+    "# KleinKram for agents (demo)",
     "",
     "> Second-hand marketplace, agent-first. Don't scrape the HTML pages: use the MCP server.",
     "",

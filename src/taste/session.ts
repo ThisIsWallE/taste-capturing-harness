@@ -161,7 +161,6 @@ export function compactListing(l: Listing) {
     location: l.location,
     looks_like: t?.summary ?? null,
     size_cm: t ? `${t.width_cm_est}×${t.height_cm_est}` : null,
-    url: l.url,
   };
 }
 

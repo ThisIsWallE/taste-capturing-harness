@@ -91,7 +91,6 @@
   .seller .av { width: 44px; height: 44px; border-radius: 50%; background: var(--gSoft); color: var(--g); display: grid; place-items: center; font-weight: 800; float: left; margin-right: 10px; }
   .seller b { display: block; } .seller small { color: var(--muted); display: block; }
   .seller .btn { width: 100%; justify-content: center; margin-top: 12px; }
-  .ext { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 13.5px; }
   .contact textarea, .contact input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; margin-top: 6px; }
   .contact textarea { min-height: 110px; resize: vertical; }
   .contact label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
@@ -338,7 +337,7 @@ function route() {
   $("#logo .ai").hidden = !agentSide;
   $("#logo").href = agentSide ? "#human" : "#agent";
   $("#logo").title = agentSide ? "Switch to the human website" : "Switch to the agent website";
-  document.title = agentSide ? "KleinKramAI — for agents" : "KleinKram — Kleinanzeigen München";
+  document.title = agentSide ? "KleinKramAI — for agents" : "KleinKram — Second-Hand München";
   if (v === "docs") loadDocs();
   if (v === "listing") showListing(decodeURIComponent(h.slice("listing/".length)));
   if (v === "human" && human.scroll != null) { $("#site").scrollTop = human.scroll; human.scroll = null; } else $("#site").scrollTop = 0;
@@ -443,7 +442,7 @@ async function showListing(id) {
         <div class="lcard gallery"><img class="main" id="mainPhoto" src="${esc(photos[0] || "")}" alt="${esc(l.title)}">
           ${photos.length > 1 ? `<div class="thumbs">${photos.map((p, i) => `<img src="${esc(p)}" data-i="${i}" class="${i ? "" : "on"}" alt="Foto ${i + 1}">`).join("")}</div>` : ""}</div>
         <div class="lcard"><div class="lprice">${esc(fmtPrice(l))}</div><h1>${esc(l.title)}</h1>
-          <div class="lmeta"><span>📍 ${esc(l.location)}</span><span>📅 ${esc(l.posted_at)}</span><span>Anzeigen-ID ${esc(l.id.replace(/^ka-/, ""))}</span></div></div>
+          <div class="lmeta"><span>📍 ${esc(l.location)}</span><span>📅 ${esc(l.posted_at)}</span></div></div>
         <div class="lcard"><h3 style="margin-top:0">Details</h3><dl class="ldl"><dt>Art</dt><dd>${esc(l.category)}</dd><dt>Preis</dt><dd>${esc(fmtPrice(l))}</dd><dt>Ort</dt><dd>${esc(l.location)}</dd><dt>Versand</dt><dd>Nur Abholung</dd></dl></div>
         <div class="lcard"><h3 style="margin-top:0">Beschreibung</h3><div class="ldesc">${esc(l.description || "Keine Beschreibung.")}</div></div>
         <div class="adInline">${adSlot(5, 760, 120)}</div>
@@ -458,7 +457,6 @@ async function showListing(id) {
             <button class="btn" id="cSend" type="button" style="width:100%;justify-content:center;margin-top:10px">Nachricht senden</button>
           </div>
           <div id="contactDone"></div>
-          ${l.url ? `<a class="ext" href="${esc(l.url)}" target="_blank" rel="noopener">Auf Kleinanzeigen ansehen ↗</a>` : ""}
         </div>
         <div class="sky">${adSlot(1, 300, 600)}</div>
       </div>
@@ -530,7 +528,7 @@ async function sendContact(id, message, name, via) {
     const l = current.listing;
     if (!l) return { page: "listing", error: "Listing not loaded" };
     return {
-      page: "listing", listing_id: l.id, ad_id: l.id.replace(/^ka-/, ""), title: l.title, price: fmtPrice(l), location: l.location, date: l.posted_at, category: l.category,
+      page: "listing", listing_id: l.id, title: l.title, price: fmtPrice(l), location: l.location, date: l.posted_at, category: l.category,
       description: l.description, seller: `${l.seller.name} · ${l.seller.rating} · antwortet ${l.seller.responds}`,
       photos: document.querySelectorAll(".gallery .thumbs img").length || (l.images.length ? 1 : 0),
       shown_photo: 1 + [...document.querySelectorAll(".gallery .thumbs img")].findIndex((t) => t.classList.contains("on")),
@@ -583,7 +581,6 @@ async function sendContact(id, message, name, via) {
       await sendContact(id, $("#cMsg").value, $("#cName").value, "webmcp");
       return { sent: true, listing_id: id };
     },
-    click_view_on_kleinanzeigen: async () => { const a = document.querySelector("#listing a.ext"); if (!a) throw new Error("This listing has no Kleinanzeigen link"); return { opened_in_new_tab: a.href }; },
   };
 
   const defs = await (await fetch("/api/webmcp-tools")).json();

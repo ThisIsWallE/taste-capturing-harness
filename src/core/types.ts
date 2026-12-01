@@ -90,8 +90,8 @@ export interface Transcription {
 
 export interface Listing {
   id: string;
-  source: "synthetic" | "kleinanzeigen";
-  url: string;
+  source: "synthetic" | "catalog";
+  url?: string;
   title: string;
   description: string;
   price_eur: number | null;

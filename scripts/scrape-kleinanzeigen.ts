@@ -78,7 +78,7 @@ function parseSearch(html: string): Listing[] {
     const dateText = legacyDate.trim() ? legacyDate : (clean(a.text()).match(/(Heute|Gestern)|\d{2}\.\d{2}\.\d{4}/i)?.[0] ?? "");
     out.push({
       id: `ka-${id}`,
-      source: "kleinanzeigen",
+      source: "catalog",
       url: new URL(href, "https://www.kleinanzeigen.de").toString(),
       title,
       description: (a.find(".aditem-main--middle--description").text() || a.find("p.text-onSurfaceSubdued").first().text()).trim(),
@@ -130,7 +130,7 @@ for (let p = 1; p <= pages; p++) {
 for (const l of all) {
   if (details) {
     try {
-      parseDetail(await get(l.url), l);
+      parseDetail(await get(l.url!), l);
     } catch (e: any) {
       console.error("  detail failed", l.id, e.message);
     }

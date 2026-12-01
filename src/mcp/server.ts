@@ -41,7 +41,7 @@ export function createMcpServer(): McpServer {
           text: boardHtml(),
           _meta: {
             ui: {
-              csp: { resourceDomains: ["https://img.kleinanzeigen.de"], connectDomains: [] },
+              csp: { resourceDomains: [], connectDomains: [] },
               prefersBorder: true,
             },
           },

@@ -69,7 +69,7 @@ Claude ──tools/call start_taste_session──▶ MCP server ──▶ result
 Design choices worth noting:
 - **Images never go to the model.** The model-visible tool result is a compact text; images travel through app-only tools (`visibility: ["app"]`). This keeps context small and cheap.
 - **One HTML, three hosts:** Claude (MCP Apps), the demo website's mini host (`web/index.html` implements the host side of the protocol, so you can *watch* it in the "behind the hood" drawer), and standalone `/board`.
-- Real scraped photos load from `img.kleinanzeigen.de`, which is declared in the resource's CSP (`_meta.ui.csp.resourceDomains`). Downloaded local copies are inlined.
+- All photos are local files and are inlined, so the resource's CSP (`_meta.ui.csp.resourceDomains`) allows no outside image hosts.
 
 ## 4. Is `taste.md` the right long-term store? (challenged)
 

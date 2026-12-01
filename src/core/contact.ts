@@ -1,5 +1,5 @@
 /**
- * Messages to sellers. The demo never contacts anyone on Kleinanzeigen: messages are appended to
+ * Messages to sellers. The demo never contacts anyone: messages are appended to
  * data/messages/messages.jsonl, where the benchmark checks which listing an agent contacted.
  */
 import fs from "node:fs";
@@ -37,7 +37,7 @@ export function listMessages(since?: string): SellerMessage[] {
   }
 }
 
-/** Deterministic fake seller per listing (the real seller's name is never scraped). */
+/** Deterministic fake seller per listing (sellers in the demo catalogue are fictional). */
 export function sellerFor(listingId: string) {
   const names = ["Anna", "Markus", "Sabine", "Tobias", "Lena", "Florian", "Julia", "Stefan", "Katrin", "Michael", "Sophie", "Andreas"];
   let h = 0;

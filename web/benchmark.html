@@ -184,11 +184,13 @@
   .slide { background: var(--card); border-bottom: 1px solid var(--line); min-height: calc(100dvh - var(--topH, 54px)); display: flex;
            padding: clamp(20px, 5vh, 56px) clamp(16px, 5vw, 96px) 88px; }
   .sin { flex: 1; width: 100%; max-width: 1500px; margin: 0 auto; display: flex; flex-direction: column; min-width: 0; }
-  .kicker { font-size: clamp(12px, 1vw, 15px); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--g); }
-  .claim { font-size: clamp(22px, 2.7vw, 46px); line-height: 1.18; letter-spacing: -.025em; margin: 12px 0 clamp(16px, 3vh, 32px); max-width: 34ch; font-weight: 780; }
+  /* --claim is shared with fitChart(), which reserves room for a 2-line title */
+  :root { --claim: clamp(26px, min(4vw, 7vh), 84px); }
+  .kicker { font-size: clamp(12px, 1.1vw, 20px); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--g); }
+  .claim { font-size: var(--claim); line-height: 1.1; letter-spacing: -.03em; margin: 12px 0 clamp(16px, 3vh, 40px); max-width: 24ch; font-weight: 800; text-wrap: balance; }
   .sbody { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 0; }
-  .sbody svg.chart { max-height: calc(100dvh - var(--topH, 54px) - 430px); min-height: 200px; }
-  .sfoot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 16px; color: var(--muted); font-size: 13px; }
+  .sbody svg.chart { max-height: calc(100dvh - var(--topH, 54px) - 320px - 2.3 * var(--claim)); min-height: 200px; }
+  .sfoot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 16px; color: var(--muted); font-size: clamp(13px, .9vw, 17px); }
   /* prev / next: same as the intro slides (slides.html) */
   .snav { position: fixed; left: 22px; bottom: 20px; display: flex; align-items: center; gap: 8px; z-index: 6; transition: opacity .25s; }
   .snav.away { opacity: 0; pointer-events: none; }
@@ -205,18 +207,8 @@
   .runPanel.in.ran:hover, .runPanel.in.ran:focus-within { opacity: 1; }
   .heroNums { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
   .heroNums div { border-left: 3px solid var(--g2); padding: 4px 0 4px 16px; }
-  .heroNums b { display: block; font-size: clamp(40px, 5vw, 60px); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-  .heroNums span { display: block; margin-top: 8px; font-weight: 600; font-size: 16px; } .heroNums small { color: var(--muted); font-weight: 400; font-size: 13px; }
-  .flow { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
-  .flow > div { flex: 1 1 150px; background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-  .flow > div span { font-size: 13px; color: #444a45; } .flow em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--g); margin-top: auto; }
-  .flow > i { align-self: center; color: var(--muted); font-style: normal; }
-  @media (max-width: 700px) { .flow > i { display: none; } }
-  .approaches { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
-  .approaches div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .approaches span { color: var(--muted); font-size: 13px; width: 100%; padding-left: 20px; }
-  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
-  .note { background: var(--gSoft); border-radius: 10px; padding: 10px 14px; margin: 0; font-size: 14px; }
-  .note code { background: #fff; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .heroNums b { display: block; font-size: clamp(48px, min(9vw, 17vh), 180px); line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .heroNums span { display: block; margin-top: 10px; font-weight: 600; font-size: clamp(16px, 1.5vw, 28px); } .heroNums small { color: var(--muted); font-weight: 400; font-size: clamp(13px, .95vw, 18px); }
   svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
   svg.chart .grid { stroke: var(--line); stroke-width: 1; }
   svg.chart .tick { fill: var(--muted); font-size: 12px; }
@@ -227,9 +219,6 @@
   .legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13px; } .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; } @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
   .two h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  table.robust { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
-  table.robust th, table.robust td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-  table.robust th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
   .muted { color: var(--muted); }
   .tip { position: fixed; z-index: 60; background: var(--ink); color: #fff; font-size: 12.5px; padding: 6px 9px; border-radius: 7px; pointer-events: none; max-width: 320px; }
   .ro { background: var(--gSoft); border: 1px solid #cfe3b4; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
@@ -537,7 +526,6 @@ function aggregate(runs) {
 const xf = (v) => (v >= 10 ? `${Math.round(v)}×` : `${v.toFixed(1)}×`);
 const f2 = (v) => (v == null || Number.isNaN(v) ? "–" : v.toFixed(2));
 const sgn = (d) => `${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(2)}`;
-const dot = (m) => `<i class="sw" style="background:${COLOR[m]}"></i>`;
 
 /** Horizontal dumbbell: without → with, per row, on a 0–1 nDCG axis. */
 function dumbbell(rows, { w = 760, rowH = 54, label = 190 } = {}) {
@@ -598,7 +586,8 @@ function tradeoff(G, { w = 760, h = 300 } = {}) {
 function fitChart() {
   const pad = Math.max(16, Math.min(96, innerWidth * 0.05));
   const W = Math.max(300, Math.min(innerWidth - 2 * pad, 1500));
-  const H = Math.max(200, innerHeight - $(".top").offsetHeight - 430); // 430 ≈ kicker + 2-line claim + legend + foot + paddings
+  const claim = Math.max(26, Math.min(84, innerWidth * 0.04, innerHeight * 0.07)); // = --claim in CSS
+  const H = Math.max(200, innerHeight - $(".top").offsetHeight - 320 - 2.3 * claim); // kicker + 2-line claim + legend + foot + paddings
   const w = Math.max(640, W / 1.2); // text ~1.2× on large screens, never tiny on phones
   return { w, h: Math.max(260, Math.min(w * 0.75, (w * H) / W)) };
 }
@@ -606,7 +595,6 @@ function fitChart() {
 function buildSlides(raw, sets) {
   const box = fitChart();
   const G = aggregate(raw.runs);
-  const label = (k) => sets.find((x) => x.key === k)?.label ?? k;
   const trials = raw.trials ?? Math.max(...raw.runs.map((x) => x.trial ?? 1));
   const have = MODES.filter(([m]) => G.get(m, false) && G.get(m, true));
   if (!have.length) return [];
@@ -617,33 +605,19 @@ function buildSlides(raw, sets) {
   const cu = G.get("cu", true), mcp = G.get("mcp", true);
   const speed = cu && mcp ? cu.seconds / mcp.seconds : null, cheaper = cu && mcp ? cu.usd / mcp.usd : null;
   const best = have.map(([m]) => [m, G.get(m, true).q]).sort((a, b) => b[1] - a[1])[0];
-  const pairs = G.sets.flatMap((k) => have.map(([m]) => { const a = G.get(m, false).per[k], b = G.get(m, true).per[k]; return a && b ? b.q - a.q : null; })).filter((d) => d != null);
-  const up = pairs.filter((d) => d > 0.005).length, down = pairs.filter((d) => d < -0.005).length;
   const meta = `${esc(raw.model)} · ${G.sets.length} shopping tasks · ${trials} trial${trials > 1 ? "s" : ""} per task and approach`;
 
   const S = [];
   // 1 · the takeaway
-  S.push({ kicker: "Takeaway", title: `Five quick reactions from the user make ${allUp ? "every" : "most"} shopping agent pick better${speed ? `, and the agent-native database gets there ${xf(speed)} faster and ${xf(cheaper)} cheaper than computer use` : ""}.`,
+  S.push({ kicker: "Takeaway", title: allUp && speed ? "Only five likes lead to better, faster, and cheaper results" : "Only five likes lead to better results",
     body: `<div class="heroNums">
       <div><b>${sgn(meanOn - meanOff)}</b><span>quality from taste feedback<br><small>nDCG@3 ${f2(meanOff)} → ${f2(meanOn)}, mean of ${have.length} approaches</small></span></div>
       ${speed ? `<div><b>${xf(speed)}</b><span>faster<br><small>${cu.seconds.toFixed(0)} s → ${mcp.seconds.toFixed(0)} s per task, DB + MCP vs computer use</small></span></div>
       <div><b>${xf(cheaper)}</b><span>cheaper<br><small>$${cu.usd.toFixed(2)} → $${mcp.usd.toFixed(3)} per task</small></span></div>` : ""}
     </div>`, foot: meta });
 
-  // 2 · setup
-  S.push({ kicker: "Setup", title: "Same model, same four shopping tasks, three ways to reach the shop. Every top 3 is scored against the user's own ranking.",
-    body: `<div class="flow">
-      <div><b>1 · Task</b><span>„${esc(raw.design?.sets?.[0]?.task ?? raw.task ?? "")}“ (+ 3 more categories)</span></div><i>→</i>
-      <div><b>2 · Call 1</b><span>agent answers with a top 3 and 6 options</span><em>= without taste</em></div><i>→</i>
-      <div><b>3 · Feedback</b><span>a simulated user reacts ❤ 👍 👎 to 5 of the 6, straight from the user's ranking</span></div><i>→</i>
-      <div><b>4 · Call 2</b><span>agent continues and answers with a new top 3</span><em>= with taste</em></div>
-    </div>
-    <div class="approaches">${MODES.map(([m, name, sub]) => `<div>${dot(m)}<b>${esc(name)}</b><span>${esc(sub)}</span></div>`).join("")}</div>
-    <p class="note"><b>Quality = nDCG@3</b> against the user's own order of every listing in the set, within the task's budget: 1.0 means the agent found the user's personal top 3 in the right order; 0 means none of its picks were liked.</p>`,
-    foot: `Ground truth: one person rated and sorted every listing in ${G.sets.map((k) => esc(label(k))).join(", ")}. "With taste" counts time and cost of both calls.` });
-
   // 3 · taste feedback
-  S.push({ kicker: "Finding 1 · Taste", title: allUp ? `Taste feedback improves all ${have.length} approaches, by ${gain.map(sgn).join(", ")} nDCG@3.` : `Taste feedback improves ${gain.filter((d) => d > 0).length} of ${have.length} approaches.`,
+  S.push({ kicker: "Finding 1 · Taste", title: allUp ? "Taste feedback improves every approach" : `Taste feedback improves ${gain.filter((d) => d > 0).length} of ${have.length} approaches`,
     body: dumbbell(have.map(([m, name]) => ({ name, color: COLOR[m], a: G.get(m, false).q, b: G.get(m, true).q })), { w: box.w, rowH: Math.max(54, Math.min(120, (box.h - 34) / have.length)), label: 200 })
       + `<div class="legend"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#6b716b" stroke-width="2"/></svg> without taste (call 1)</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#6b716b"/></svg> with taste feedback (call 2)</span></div>`,
     foot: `Without feedback, no approach gets past ${f2(Math.max(...have.map(([m]) => G.get(m, false).q)))}: knowing the shop is not the same as knowing what the user likes.` });
@@ -651,23 +625,17 @@ function buildSlides(raw, sets) {
   // 4 · speed and cost
   if (cu && mcp) {
     const rows = (key) => have.map(([m, name]) => ({ name, short: SHORT[m].replace("Agent-native DB + MCP", "DB + MCP"), color: COLOR[m], v: G.get(m, true)[key] }));
-    S.push({ kicker: "Finding 2 · Efficiency", title: `The agent-native database answers in ${mcp.seconds.toFixed(0)} s instead of ${cu.seconds.toFixed(0)} s: ${xf(speed)} faster and ${xf(cheaper)} cheaper than computer use.`,
+    S.push({ kicker: "Finding 2 · Efficiency", title: `The agent-native database is ${xf(speed)} faster and ${xf(cheaper)} cheaper`,
       body: `<div class="two"><div><h4>Time per task</h4>${bars(rows("seconds"), (v) => `${v.toFixed(0)} s`)}</div><div><h4>Cost per task</h4>${bars(rows("usd"), (v) => `$${v.toFixed(3)}`)}</div></div>`,
       foot: `Both with taste feedback (call 1 + call 2). Computer use spends its time on screenshots: it has to look at the page to read it. Claude API list prices.` });
   }
 
   // 5 · trade-off
   const mcpShare = mcp && best ? mcp.q / best[1] : null;
-  S.push({ kicker: "Finding 3 · Trade-off", title: best[0] === "mcp" ? "The agent-native database is both the fastest and the most accurate setup." : `${SHORT[best[0]]} picks best (${f2(best[1])}), but the agent-native database reaches ${Math.round((mcpShare ?? 0) * 100)}% of that quality in ${speed && best[0] === "cu" ? `1/${Math.round(speed)} of the time` : "a fraction of the time"}.`,
+  S.push({ kicker: "Finding 3 · Trade-off", title: best[0] === "mcp" ? "The agent-native database is fastest and most accurate" : `DB + MCP: ${Math.round((mcpShare ?? 0) * 100)}% of the best quality in ${speed && best[0] === "cu" ? `1/${Math.round(speed)}` : "a fraction"} of the time`,
     body: tradeoff(G, box) + `<div class="legend"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#6b716b" stroke-width="2"/></svg> without taste</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#6b716b"/></svg> with taste feedback</span><span>up and to the left is better</span></div>`,
     foot: "Each arrow is one approach: what the taste feedback changes in quality and in time." });
 
-  // 6 · robustness
-  const grid = `<table class="robust"><thead><tr><th></th>${have.map(([m]) => `<th>${dot(m)}${esc(SHORT[m].replace("Agent-native DB + MCP", "DB + MCP"))}</th>`).join("")}</tr></thead><tbody>
-    ${G.sets.map((k) => `<tr><td>${esc(label(k))}</td>${have.map(([m]) => { const a = G.get(m, false).per[k], b = G.get(m, true).per[k]; if (!a || !b) return "<td>–</td>"; const d = b.q - a.q; return `<td><span class="muted">${f2(a.q)}</span> → <b>${f2(b.q)}</b> <span class="delta ${d > 0.005 ? "up" : d < -0.005 ? "down" : ""}">${d > 0.005 ? "▲" : d < -0.005 ? "▼" : "="}</span></td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
-  S.push({ kicker: "Caveat", title: trials < 3 ? `Taste feedback helped in ${up} of ${pairs.length} task × approach pairs, but single tasks swing a lot: with ${trials} trial${trials > 1 ? "s" : ""}, read the averages as a direction, not a ranking.` : `Taste feedback helped in ${up} of ${pairs.length} task × approach pairs (${down} got worse), averaged over ${trials} trials each.`,
-    body: grid + (trials < 3 ? `<p class="note"><b>Next:</b> repeat with 3 trials per cell (<code>npm run bench:web -- --trials 3</code>) to put error bars on these numbers.</p>` : ""),
-    foot: "nDCG@3 per task: without → with taste feedback. ▲ better, ▼ worse, = unchanged." });
   return S;
 }
 

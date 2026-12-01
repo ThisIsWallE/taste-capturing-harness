@@ -53,12 +53,14 @@ nDCG@3 against one person's ranking of every listing.
 
 | Mean over 4 tasks | Trials per task | Quality without → with taste (nDCG@3) | Time per task | Cost per task |
 |---|---|---|---|---|
-| Computer use (screenshots) | 1 | 0.33 → **0.56** | 261 s | $0.42 |
+| Computer use (screenshots) | 4 | 0.20 → **0.45** | 269 s | $0.46 |
 | Browser + WebMCP tools | 15 | 0.30 → **0.51** | 87 s | $0.27 |
 | Agent-native DB + MCP | 15 | 0.22 → **0.46** | **19 s** | **$0.06** |
 
-- Time and cost include both answers. WebMCP and MCP are averaged over 15 trials per task. Computer use has 1 trial
-  so far, so read its row as a direction ([`eval/web-benchmark.md`](eval/web-benchmark.md) has every set).
+- Time and cost include both answers. WebMCP and MCP are averaged over 15 trials per task, computer use over 4
+  ([`eval/web-benchmark.md`](eval/web-benchmark.md) has every set).
+- Five reactions add +0.21 to +0.25 nDCG@3 in every approach. MCP gets there 14× faster and 7.8× cheaper than computer use.
+- Computer use spends almost half its time on local browser work (123 of 271 s), not on the model.
 - In an offline test with 6 simulated shoppers, the harness gets **77%** of its top 3 into the shopper's true top 10,
   against 58% for random cards ([`eval/results.md`](eval/results.md)).
 - The [results page](https://taste-capturing-harness.vercel.app/benchmark#results) has a **Presentation** view

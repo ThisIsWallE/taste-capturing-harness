@@ -471,8 +471,18 @@ async function runCell(job: Job, worker: Worker) {
       worker.browser ??= await puppeteer.launch({ executablePath: CHROME, headless: true, defaultViewport: VIEW });
       page = await worker.browser.newPage();
       // Computer use gets a page without WebMCP tools; the WebMCP agent gets the same page with them.
-      await page.goto(`${ORIGIN}/shop?nohood${mode === "cu" ? "&nowebmcp" : ""}`, { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => (window as any).__webmcpReady && document.querySelectorAll("#results a.ad").length > 0);
+      // Page setup is not part of the agent's time. With many Chromes starting at once (--concurrency 12 on 8 cores) the
+      // first load can take longer than puppeteer's 30 s default, so allow 90 s and one reload before failing the cell.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await page.goto(`${ORIGIN}/shop?nohood${mode === "cu" ? "&nowebmcp" : ""}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+          await page.waitForFunction(() => (window as any).__webmcpReady && document.querySelectorAll("#results a.ad").length > 0, { timeout: 90_000 });
+          break;
+        } catch (e) {
+          if (attempt >= 2) throw e;
+          console.error(`[${b.key} · ${mode} #${trial}] page setup slow (${(e as Error).message}), reloading`);
+        }
+      }
       tools1 = tools2 = mode === "cu" ? [{ type: "computer_toolset_20260801" }] : await webmcpTools(page);
       exec = mode === "cu" ? computerExecutor(page) : webmcpExecutor(page, ORIGIN);
     }
@@ -558,6 +568,13 @@ const PROGRESS_EVERY = Number(arg("--progress-every", "30")) * 1000;
 const ticker = setInterval(() => console.error(progressLine()), PROGRESS_EVERY);
 
 const workers: Worker[] = Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, (_, id) => ({ id, browser: null }));
+// Ctrl+C must close the headless Chromes: otherwise they outlive the run, keep rendering the shop, and slow down
+// (and time out) every later run on this machine.
+for (const sig of ["SIGINT", "SIGTERM"] as const) process.once(sig, () => {
+  console.error(`\n${sig}: closing ${workers.filter((w) => w.browser).length} browser(s)… results so far are saved in ${RESULT_FILE}`);
+  for (const w of workers) w.browser?.process()?.kill("SIGKILL");
+  process.exit(130);
+});
 try {
   await Promise.all(workers.map(async (w) => {
     for (let job = queue.shift(); job; job = queue.shift()) {
@@ -591,15 +608,18 @@ if (errors.length) console.error(`${errors.length} cell(s) failed:\n${errors.joi
 // ---------------- report ----------------
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const cell = (rs: Run[]) => (rs.length ? `${avg(rs.map((x) => scorePicks(x.picks, x.set).ndcg3 ?? 0)).toFixed(2)} · ${avg(rs.map((x) => x.seconds)).toFixed(0)} s · $${avg(rs.map((x) => x.usd)).toFixed(4)}` : "–");
+// Report every approach in the (merged) runs, not only the ones this run ran, with its own trial count.
+const REPORT_MODES = (Object.keys(MODE_LABEL) as Mode[]).filter((m) => runs.some((r) => r.mode === m));
+const trialsOf = (m: Mode) => new Set(runs.filter((r) => r.mode === m).map((r) => r.trial)).size;
 const table = (filter: (r: Run) => boolean) => [
   "| Approach | Without taste (call 1) | With taste feedback (call 1 + 2) |",
   "|---|---|---|",
-  ...MODES.map((m) => `| ${MODE_LABEL[m]} | ${cell(runs.filter((x) => filter(x) && x.mode === m && !x.taste))} | ${cell(runs.filter((x) => filter(x) && x.mode === m && x.taste))} |`),
+  ...REPORT_MODES.map((m) => `| ${MODE_LABEL[m]} (${trialsOf(m)}×) | ${cell(runs.filter((x) => filter(x) && x.mode === m && !x.taste))} | ${cell(runs.filter((x) => filter(x) && x.mode === m && x.taste))} |`),
 ];
 const md = [
-  `## Run ${stamp} · ${MODEL} · ${new Set(runs.map((r) => r.trial)).size} trial(s) per set and approach · seed ${SEED}${MERGED ? ` · includes ${MERGED.file}` : ""}`,
+  `## Run ${stamp} · ${MODEL} · ${REPORT_MODES.map((m) => `${trialsOf(m)}× ${m}`).join(", ")} trial(s) per set · seed ${SEED}${MERGED ? ` · includes ${MERGED.file}` : ""}`,
   "",
-  `"Without taste" is call 1. "With taste" is call 1, then the simulated user reacts to ${REACTIONS} of the ${OPTIONS_SHOWN} shown options, then call 2: its time and cost are both calls summed, its TOP3 comes from call 2. Each cell: nDCG@3 against the ground truth · time per task · estimated cost per task.`,
+  `"Without taste" is call 1. "With taste" is call 1, then the simulated user reacts to ${REACTIONS} of the ${OPTIONS_SHOWN} shown options, then call 2: its time and cost are both calls summed, its TOP3 comes from call 2. Each cell: nDCG@3 against the ground truth · time per task · estimated cost per task. (N×) = trials per set.`,
   "",
   ...(SETS.length > 1 ? [`### Average over all ${SETS.length} sets`, "", ...table(() => true), ""] : []),
   ...SETS.flatMap((b) => [`### ${b.label}: ${b.task} (${ranking(loadGT(b.key)).length} ranked listings)`, "", ...table((r) => r.set === b.key), ""]),

@@ -442,7 +442,7 @@ async function showListing(id) {
         <div class="lcard gallery"><img class="main" id="mainPhoto" src="${esc(photos[0] || "")}" alt="${esc(l.title)}">
           ${photos.length > 1 ? `<div class="thumbs">${photos.map((p, i) => `<img src="${esc(p)}" data-i="${i}" class="${i ? "" : "on"}" alt="Foto ${i + 1}">`).join("")}</div>` : ""}</div>
         <div class="lcard"><div class="lprice">${esc(fmtPrice(l))}</div><h1>${esc(l.title)}</h1>
-          <div class="lmeta"><span>📍 ${esc(l.location)}</span><span>📅 ${esc(l.posted_at)}</span></div></div>
+          <div class="lmeta"><span>📍 ${esc(l.location)}</span><span>📅 ${esc(l.posted_at)}</span><span>Anzeigen-ID ${esc(l.id.replace(/^ka-/, ""))}</span></div></div>
         <div class="lcard"><h3 style="margin-top:0">Details</h3><dl class="ldl"><dt>Art</dt><dd>${esc(l.category)}</dd><dt>Preis</dt><dd>${esc(fmtPrice(l))}</dd><dt>Ort</dt><dd>${esc(l.location)}</dd><dt>Versand</dt><dd>Nur Abholung</dd></dl></div>
         <div class="lcard"><h3 style="margin-top:0">Beschreibung</h3><div class="ldesc">${esc(l.description || "Keine Beschreibung.")}</div></div>
         <div class="adInline">${adSlot(5, 760, 120)}</div>

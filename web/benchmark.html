@@ -607,7 +607,11 @@ function buildSlides(raw, sets) {
   const cu = G.get("cu", true), mcp = G.get("mcp", true);
   const speed = cu && mcp ? cu.seconds / mcp.seconds : null, cheaper = cu && mcp ? cu.usd / mcp.usd : null;
   const best = have.map(([m]) => [m, G.get(m, true).q]).sort((a, b) => b[1] - a[1])[0];
-  const meta = `${esc(raw.model)} · ${G.sets.length} shopping tasks · ${trials} trial${trials > 1 ? "s" : ""} per task and approach`;
+  // Approaches can have different trial counts (e.g. a rerun of only one approach): name the odd ones out.
+  const perMode = MODES.map(([m, label]) => [label, new Set(raw.runs.filter((x) => x.mode === m).map((x) => x.trial ?? 1)).size]).filter(([, n]) => n);
+  const most = Math.max(...perMode.map(([, n]) => n));
+  const odd = perMode.filter(([, n]) => n !== most).map(([l, n]) => `${l.split(" (")[0].toLowerCase()}: ${n}`);
+  const meta = `${esc(raw.model)} · ${G.sets.length} shopping tasks · ${most} trial${most > 1 ? "s" : ""} per task and approach${odd.length ? ` (${esc(odd.join(", "))})` : ""}`;
 
   const S = [];
   // 1 · the takeaway

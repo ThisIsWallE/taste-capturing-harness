@@ -26,7 +26,11 @@ export interface Session {
   no_profile?: boolean;
 }
 
-const file = (id: string) => path.join(SESSION_DIR, `${id}.json`);
+// Session ids become file names, so only the format createSession makes ("ts_" + hex) is accepted.
+const file = (id: string) => {
+  if (!/^ts_[a-f0-9]{8}$/.test(id)) throw new Error(`Unknown session_id "${String(id).slice(0, 40)}". Start one with start_taste_session.`);
+  return path.join(SESSION_DIR, `${id}.json`);
+};
 
 export function loadSession(id: string): Session {
   const s = readJson<Session | null>(file(id), null);

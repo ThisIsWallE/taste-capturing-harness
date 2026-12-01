@@ -22,6 +22,7 @@ const FILE = () => path.join(DATA_DIR, "messages", "messages.jsonl");
 export function sendMessage(input: { listing_id: string; name?: string; message: string; via: SellerMessage["via"] }): SellerMessage {
   if (!getListing(input.listing_id)) throw new Error(`No listing ${input.listing_id}`);
   if (!input.message?.trim()) throw new Error("Message is empty");
+  if (input.message.length > 4000 || (input.name?.length ?? 0) > 100) throw new Error("Message or name is too long");
   const m: SellerMessage = { id: randomUUID(), at: new Date().toISOString(), listing_id: input.listing_id, name: input.name?.trim() || "Anonym", message: input.message.trim(), via: input.via };
   fs.mkdirSync(path.dirname(FILE()), { recursive: true });
   fs.appendFileSync(FILE(), JSON.stringify(m) + "\n");

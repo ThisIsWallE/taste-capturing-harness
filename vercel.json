@@ -6,7 +6,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.mjs": {
-      "includeFiles": "{data/images/**,data/listings.json,web/**,ui/**}",
+      "includeFiles": "{data/images/**,data/listings.json,web/**,ui/**,eval/results/**}",
       "maxDuration": 60
     }
   },

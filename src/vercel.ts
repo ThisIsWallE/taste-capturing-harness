@@ -15,6 +15,7 @@ for (const f of ["images", "listings.json"]) {
 }
 process.env.TASTE_ROOT ??= root;
 process.env.TASTE_DATA_DIR ??= tmp;
+process.env.TASTE_READONLY_LAB ??= "1";
 
 const { createApp } = await import("./web/server.ts");
 export default createApp();

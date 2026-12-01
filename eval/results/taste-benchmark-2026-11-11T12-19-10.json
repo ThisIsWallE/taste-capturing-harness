@@ -226,7 +226,10 @@
         "ka-3567722190",
         "ka-3567600478",
         "ka-3567575267"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.04
+      }
     },
     {
       "seconds": 207.5,
@@ -468,7 +471,10 @@
           "tool_calls": 0,
           "tokens": 64685
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.68
+      }
     },
     {
       "answer": "TOP3: ka-3567600478, ka-3567874824, ka-3567722190\nOPTIONS: ka-3567600478, ka-3567874824, ka-3567722190, ka-3567575267, ka-3567732845, ka-3565206694",
@@ -528,7 +534,10 @@
         "ka-3567575267",
         "ka-3567732845",
         "ka-3565206694"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.54
+      }
     },
     {
       "seconds": 29.2,
@@ -643,7 +652,10 @@
           "tool_calls": 11,
           "tokens": 236557
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.7
+      }
     },
     {
       "answer": "Ich habe 37 Kommoden bis 200 € durchgesehen. Meine Auswahl:\n\n- **ka-3567722190:** SalesFever „Bolton“, grau mit goldenen Hairpin-Beinen, 120 € VB. Modern und ein echter Hingucker.\n- **ka-3567874824:** Holzkommode in dunklem Holz mit vier Schubladen und Lamellentüren, 120 € VB. Wirkt wie ein Mid-Century-Stück.\n- **ka-3567920404:** ANKARUDDEN in heller Eiche, neu und unbenutzt, 125 €. Schlicht und modern.\n\nBei den weiteren Vorschlägen sind die Westwing-Hängekommode (ka-3565206694, dunkelgrau, modern), die massive Kiefernkommode auf Spitzbeinen (ka-3567732845, 75 € VB) und die alte Kommode im Sideboard-Stil (ka-3567600478, dunkel gebeizt, 100 € VB).\n\nTOP3: ka-3567722190, ka-3567874824, ka-3567920404\nOPTIONS: ka-3567722190, ka-3567874824, ka-3567920404, ka-3565206694, ka-3567732845, ka-3567600478",
@@ -682,7 +694,10 @@
         "ka-3565206694",
         "ka-3567732845",
         "ka-3567600478"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.18
+      }
     },
     {
       "seconds": 17.3,
@@ -767,7 +782,10 @@
           "tool_calls": 2,
           "tokens": 45521
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.59
+      }
     },
     {
       "answer": "TOP3: 3568153690, 3568164771, 3568050595\nOPTIONS: 3568153690, 3568164771, 3568050595, 3568136723, 3568145525, 3568040708",
@@ -937,7 +955,10 @@
         "ka-3568136723",
         "ka-3568145525",
         "ka-3568040708"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.46
+      }
     },
     {
       "seconds": 228.9,
@@ -1187,7 +1208,10 @@
           "tool_calls": 36,
           "tokens": 390304
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.82
+      }
     },
     {
       "answer": "Ich habe die Anzeigen bis 50 € durchgesehen (43 Treffer) und bei den aussichtsreichsten die Fotos angeschaut. Vorne liegen:\n\n- **3568153690:** zwei schwarz-goldene Tischlampen, dimmbar, für 19 € VB. Sie sind optisch stark und günstig.\n- **3568136723:** zwei Holz-Nachttischlampen im Bogen-Design mit Leinenschirm für 50 €.\n- **3568075912:** Leonique Stehlampe Jarla, schwarz/gold, 137 cm, für 50 €.\n\nDazu kommen in den Vorschlägen:\n\n- **3568164771:** zwei kabellose LED-Tischlampen in Schwarz, 29 €.\n- **3567997636:** Pendelleuchte mit drei Bambus-Schirmen, 35 €.\n- **3567978001:** Tischlampe mit Drahtfuß und grauem Schirm, 25 €.\n\nDie Anzeigentexte sind meist abgeschnitten, daher beruht die Auswahl vor allem auf den Fotos.\n\nTOP3: ka-3568153690, ka-3568136723, ka-3568075912\nOPTIONS: ka-3568153690, ka-3568136723, ka-3568075912, ka-3568164771, ka-3567997636, ka-3567978001",
@@ -1250,7 +1274,10 @@
         "ka-3568164771",
         "ka-3567997636",
         "ka-3567978001"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.65
+      }
     },
     {
       "seconds": 34.7,
@@ -1369,7 +1396,10 @@
           "tool_calls": 12,
           "tokens": 255565
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.34
+      }
     },
     {
       "answer": "Ich habe die Lampen bis 50 € durchgesehen. Die Liste war lang, und die Ergebnisse waren am Ende abgeschnitten. Ich habe also nicht jede Anzeige gesehen. Meine Favoriten:\n\n- **ka-3568067174:** Bogenstehlampe mit weißem Marmorfuß und Kuppelschirm, 40 € VB. Sie wirkt hochwertig und ist in gutem Zustand.\n- **ka-3568153690:** Zwei dimmbare Tischlampen in Schwarz und Gold, 19 € VB. Das Paar ist sehr günstig.\n- **ka-3567997636:** Dreiflammige Pendelleuchte aus geflochtenem Holz, 35 €. Sie eignet sich gut für den Esstisch.\n- **ka-3568136723:** Zwei Nachttischlampen aus dunklem Holz mit beigem Leinenschirm, 50 €.\n- **ka-3567978001:** Tischlampe mit Leinenschirm auf einem Gestell aus grauem Draht, 25 €.\n- **ka-3568075912:** Stehlampe Leonique Jarla in Schwarz und Gold mit Filamentlampen, 50 €.\n\nTOP3: ka-3568067174, ka-3568153690, ka-3567997636\nOPTIONS: ka-3568067174, ka-3568153690, ka-3567997636, ka-3568136723, ka-3567978001, ka-3568075912",
@@ -1405,7 +1435,10 @@
         "ka-3568136723",
         "ka-3567978001",
         "ka-3568075912"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.64
+      }
     },
     {
       "seconds": 18.4,
@@ -1488,7 +1521,10 @@
           "tool_calls": 3,
           "tokens": 42920
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.92
+      }
     },
     {
       "answer": "TOP3: 3563072482, 3567228570, 3537461596\nOPTIONS: 3563072482, 3567228570, 3537461596, 3509858781, 3567445921, 3566897047",
@@ -1671,7 +1707,10 @@
         "ka-3509858781",
         "ka-3567445921",
         "ka-3566897047"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.45
+      }
     },
     {
       "seconds": 271,
@@ -1939,7 +1978,10 @@
           "tool_calls": 41,
           "tokens": 433251
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.0
+      }
     },
     {
       "answer": "Ich habe 67 Couchtisch- und 57 Beistelltisch-Anzeigen bis 100 € durchgesehen. Von den engeren Kandidaten habe ich die Fotos angeschaut. Als „cool“ habe ich Vintage-, Retro- und Designstücke gewertet. Die Beschreibungen waren meist kurz, deshalb stützt sich die Auswahl vor allem auf die Fotos.\n\n- **ka-3536696238:** zwei schwarze Retro-Satztische (70 €), Hochglanz in klarer U-Form.\n- **ka-3537461596:** Vintage-Beistelltisch (85 €) mit Messing und getönten Glasplatten.\n- **ka-3509857918:** Vintage-Tisch (75 €) aus Chrom und Glas. Die 75 € gelten pro Tisch, das Foto zeigt zwei.\n- **ka-3509858781:** Mid-Century-Couchtisch (50 €) mit Teakoptik und schwarzen Metallbeinen.\n- **ka-3563072482:** Couchtisch (99 €) von Maisons du Monde im Midcentury-Stil, mit Schublade und offenem Fach.\n- **ka-3567228570:** Couchtisch (55 €) mit schwarzen Glasplatten, erinnert an USM Haller.\n\nTOP3: ka-3536696238, ka-3537461596, ka-3509857918\nOPTIONS: ka-3536696238, ka-3537461596, ka-3509857918, ka-3509858781, ka-3563072482, ka-3567228570",
@@ -2008,7 +2050,10 @@
         "ka-3509858781",
         "ka-3563072482",
         "ka-3567228570"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.0
+      }
     },
     {
       "seconds": 43.8,
@@ -2130,7 +2175,10 @@
           "tool_calls": 9,
           "tokens": 317821
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.65
+      }
     },
     {
       "answer": "TOP3: ka-3567228570, ka-3568121927, ka-3509858781\nOPTIONS: ka-3567228570, ka-3568121927, ka-3509858781, ka-3536696238, ka-3537461596, ka-3567371232",
@@ -2167,7 +2215,10 @@
         "ka-3536696238",
         "ka-3537461596",
         "ka-3567371232"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.0
+      }
     },
     {
       "seconds": 15.6,
@@ -2251,7 +2302,10 @@
           "tool_calls": 3,
           "tokens": 75318
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.0
+      }
     },
     {
       "answer": "TOP3: 3563202075, 3567246816, 3567442081\nOPTIONS: 3563202075, 3567246816, 3567442081, 3567645052, 3567962270, 3567805427",
@@ -2468,7 +2522,10 @@
         "ka-3567645052",
         "ka-3567962270",
         "ka-3567805427"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.37
+      }
     },
     {
       "seconds": 336.3,
@@ -2741,7 +2798,10 @@
           "tool_calls": 12,
           "tokens": 250589
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.75
+      }
     },
     {
       "answer": "TOP3: ka-3563202075, ka-3567168922, ka-3567442081\nOPTIONS: ka-3563202075, ka-3567168922, ka-3567442081, ka-3566981376, ka-3567645052, ka-3567962270",
@@ -2802,7 +2862,10 @@
         "ka-3566981376",
         "ka-3567645052",
         "ka-3567962270"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.04
+      }
     },
     {
       "seconds": 34.3,
@@ -2917,7 +2980,10 @@
           "tool_calls": 10,
           "tokens": 218101
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.07
+      }
     },
     {
       "answer": "Ich habe 71 Teppiche bis 100 € durchgesehen. Ausgewählt habe ich schöne, hochwertig wirkende Stücke in Wohnzimmergröße mit gutem Preis-Leistungs-Verhältnis.\n\n- **ka-3563202075:** handgeknüpfter Orientteppich, 115×200 cm, 50 €, mit cremefarbenem Feld und Rauten-Medaillons in Braun und Rost.\n- **ka-3567442081:** Benuta-Teppich, 300×200 cm, 50 €, grau mit cremefarbenem Vintage-Muster und für den Preis sehr groß.\n- **ka-3567809989:** marokkanischer Wollteppich, 102×206 cm, 59 €, handgewebt mit bunten Rauten und Fransen.\n\nDazu kommen drei weitere Vorschläge:\n- **ka-3568002103:** großer Vintage-Teppich, 200×300 cm, 30 €.\n- **ka-3567994978:** Designer-Teppich, 240×330 cm, 100 € VB, in Rost und Ocker.\n- **ka-3567775896:** handgeknüpfter Gabbeh, 108×150 cm, 49 €.\n\nDie Fotos habe ich nur über die Kurzbeschreibungen in den Anzeigen gesehen. Eine Geschmacksrunde mit Fotos zum Bewerten gab es nicht, die Auswahl beruht also auf meiner Einschätzung.\n\nTOP3: ka-3563202075, ka-3567442081, ka-3567809989\nOPTIONS: ka-3563202075, ka-3567442081, ka-3567809989, ka-3568002103, ka-3567994978, ka-3567775896",
@@ -2956,7 +3022,10 @@
         "ka-3568002103",
         "ka-3567994978",
         "ka-3567775896"
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.05
+      }
     },
     {
       "seconds": 18.1,
@@ -3041,7 +3110,11 @@
           "tool_calls": 2,
           "tokens": 49929
         }
-      ]
+      ],
+      "score": {
+        "ndcg3": 0.07
+      }
     }
-  ]
+  ],
+  "score_source": "Recorded at run time (eval/web-benchmark.md); this run predates the ground-truth snapshot, so only nDCG@3 is kept."
 }

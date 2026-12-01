@@ -27,7 +27,9 @@ import { createMcpServer, boardHtml } from "../mcp/server.ts";
 
 export function createApp() {
   const app = express();
-  app.use(express.json({ limit: "2mb" }));
+  app.disable("x-powered-by");
+  app.use(express.json({ limit: "256kb" }));
+  app.use((_req, res, next) => { res.set({ "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" }); next(); });
 
   const recent: unknown[] = [];
   toolEvents.on("call", (e) => {
@@ -131,6 +133,10 @@ export function createApp() {
     try { res.json(fn(req) ?? { ok: true }); } catch (e: any) { res.status(400).json({ error: e.message }); }
   };
   const setOf = (req: express.Request) => String(req.query.set ?? req.body?.set ?? "kommode");
+  // On the hosted demo the ground truth is read-only: it is personal, built locally, and /tmp would lose it anyway.
+  const READONLY = process.env.TASTE_READONLY_LAB === "1";
+  app.get("/api/lab/config", (_req, res) => res.json({ readonly: READONLY }));
+  app.use(["/api/gt", "/api/holdout/labels"], (req, res, next) => (READONLY && req.method !== "GET" ? res.status(403).json({ error: "The ground truth is read-only on the hosted demo. Run the project locally to build your own." }) : next()));
   app.get("/api/gt/sets", wrap(() => gt.overview()));
   app.get("/api/gt", wrap((req) => gt.state(setOf(req))));
   app.get("/api/gt/card/:id", wrap((req) => {

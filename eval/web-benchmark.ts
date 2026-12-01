@@ -19,8 +19,10 @@
  *   Runs every benchmark set that has a ground truth (Kommode, Lampe, Couch- & Beistelltisch, Teppich; see
  *   src/benchmark/groundtruth.ts), each with its own task.
  *
- *   ANTHROPIC_API_KEY=... npm run bench:web                                  # all sets × 3 approaches, 1 trial each
+ *   ANTHROPIC_API_KEY=... npm run bench:web                                  # all sets × 3 approaches, 1 trial each, Sonnet 5.5
  *   npm run bench:web -- --sets kommode,lampe --modes webmcp,mcp --trials 3 --model claude-haiku-5-5 --seed 7
+ *   npm run bench:web -- --dry-run                                           # check ground truth + cost estimate, no API calls
+ *   npm run bench:web -- --trials 3 --max-usd 15                             # stops before spending more than $15
  *
  * Every TOP3 is scored against the user's ground truth (/benchmark → Ground truth): nDCG@3, picks in the user's
  * top 10, rank of the best pick. Writes eval/results/taste-benchmark-<timestamp>.json (shown on /benchmark → Results)
@@ -46,7 +48,7 @@ const args = process.argv.slice(2);
 const arg = (k: string, d: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const MODES = arg("--modes", "cu,webmcp,mcp").split(",") as Mode[];
 const TRIALS = Number(arg("--trials", "1"));
-const MODEL = arg("--model", "claude-haiku-5-5");
+const MODEL = arg("--model", "claude-sonnet-5-5");
 const MAX_STEPS = Number(arg("--max-steps", "40"));
 const OPTIONS_SHOWN = 6, REACTIONS = 5;
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -342,6 +344,27 @@ const SETS = requested.map(benchSet).filter((b) => {
 if (!SETS.length) { console.error("error: no ground truth yet. Build one on /benchmark → Ground truth first: the simulated user reacts with it."); process.exit(1); }
 console.error(`benchmark site: ${ORIGIN} · model ${MODEL} · sets ${SETS.map((b) => `${b.key} (${ranking(loadGT(b.key)).length} ranked)`).join(", ")} · modes ${MODES.join(", ")} · ${TRIALS} trial(s) · seed ${SEED}`);
 
+// Cost guard: estimate from the newest earlier run with the same model (the "with taste" run holds both calls).
+const MAX_USD = Number(arg("--max-usd", "15"));
+function estimateUsd(): { usd: number; basis: string } {
+  const dir = path.join(HERE, "results");
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.startsWith("taste-benchmark-")).sort().reverse() : [];
+  for (const f of files) {
+    const prev: { model: string; runs: Run[] } = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+    if (prev.model !== MODEL) continue;
+    const mean = (rs: Run[]) => (rs.length ? rs.reduce((a, r) => a + r.usd, 0) / rs.length : null);
+    const per = (set: string, mode: Mode) => mean(prev.runs.filter((r) => r.taste && r.mode === mode && r.set === set)) ?? mean(prev.runs.filter((r) => r.taste && r.mode === mode)) ?? 0;
+    const usd = TRIALS * SETS.reduce((a, b) => a + MODES.reduce((c, m) => c + per(b.key, m), 0), 0);
+    return { usd, basis: f };
+  }
+  return { usd: NaN, basis: "no earlier run with this model" };
+}
+const estimate = estimateUsd();
+console.error(`estimated cost: ${Number.isNaN(estimate.usd) ? "unknown" : `$${estimate.usd.toFixed(2)}`} (basis: ${estimate.basis}) · cap --max-usd ${MAX_USD}`);
+if (args.includes("--dry-run")) { server.close(); process.exit(0); }
+if (estimate.usd > MAX_USD) { console.error(`error: the estimate is above --max-usd ${MAX_USD}. Lower --trials/--sets/--modes or raise the cap.`); server.close(); process.exit(1); }
+let spent = 0;
+
 let browser: Browser | null = null;
 const runs: Run[] = [];
 const cellKey = (set: string, mode: Mode, trial: number) => `${set}-${mode}-${trial}`;
@@ -355,6 +378,7 @@ try {
   for (let trial = 1; trial <= TRIALS; trial++) {
    for (const b of SETS) {
     for (const mode of MODES) {
+      if (spent > MAX_USD) { console.error(`stopping: spent $${spent.toFixed(2)}, above --max-usd ${MAX_USD}`); break; }
       const messages: Anthropic.MessageParam[] = [{ role: "user", content: taskFor(b) }];
       const cell = live?.cell(cellKey(b.key, mode, trial));
       let page: Page | null = null;
@@ -387,7 +411,7 @@ try {
 
         // the user reacts to 5 of the shown options
         const reactions = simulateReactions(options, b.key);
-        if (!reactions.length) { console.error(`[${b.key} · ${mode} #${trial}] no options to react to; skipping the taste call`); continue; }
+        if (!reactions.length) { spent += m1.usd; console.error(`[${b.key} · ${mode} #${trial}] no options to react to; skipping the taste call`); continue; }
         let extra = "";
         if (mode === "mcp") {
           const sid = await boardSwipes(mcp!.c, reactions, b);
@@ -404,6 +428,7 @@ try {
           calls: [m1, m2].map((m, i) => ({ call: i + 1, seconds: m.seconds, usd: m.usd, tool_calls: m.tool_calls, tokens: totalTokens(m) })),
         };
         runs.push(r2); log(r2);
+        spent += r2.usd;
         if (cell) { cell.status = "done"; cell.picks2 = r2.picks; cell.ndcg2 = scorePicks(r2.picks, b.key).ndcg3; cell.finished_at = new Date().toISOString(); cell.seconds = r2.seconds; cell.usd = r2.usd; live!.event(`${b.label} · ${MODE_LABEL[mode]}: done, nDCG@3 ${cell.ndcg1 ?? "–"} → ${cell.ndcg2 ?? "–"}, ${r2.seconds} s, $${r2.usd.toFixed(4)}`); }
       } catch (e: any) {
         if (cell) { cell.status = "error"; cell.error = String(e?.message ?? e).slice(0, 300); live!.event(`${b.label} · ${MODE_LABEL[mode]}: error: ${cell.error}`); }
@@ -425,7 +450,11 @@ try {
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 fs.mkdirSync(path.join(HERE, "results"), { recursive: true });
 const design = { sets: SETS.map((b) => ({ key: b.key, label: b.label, task: b.task })), options_shown: OPTIONS_SHOWN, reactions: REACTIONS, seed: SEED, with_taste: "call 1 + simulated reactions to 5 of the 6 options + call 2; time, cost and tokens are both calls summed" };
-fs.writeFileSync(path.join(HERE, "results", `taste-benchmark-${stamp}.json`), JSON.stringify({ task: taskFor(BENCH_SETS[0]), model: MODEL, design, runs }, null, 2));
+// Store each run's score and a snapshot of the ground truth it was scored against, so the results stay readable
+// (e.g. on the hosted demo) even where that personal ground truth is not on disk.
+const ground_truth = Object.fromEntries(SETS.map((b) => [b.key, loadGT(b.key)]));
+const scored = runs.map((r) => ({ ...r, score: scorePicks(r.picks, r.set) }));
+fs.writeFileSync(path.join(HERE, "results", `taste-benchmark-${stamp}.json`), JSON.stringify({ task: taskFor(BENCH_SETS[0]), model: MODEL, trials: TRIALS, design, ground_truth, runs: scored }, null, 2));
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const cell = (rs: Run[]) => (rs.length ? `${avg(rs.map((x) => scorePicks(x.picks, x.set).ndcg3 ?? 0)).toFixed(2)} · ${avg(rs.map((x) => x.seconds)).toFixed(0)} s · $${avg(rs.map((x) => x.usd)).toFixed(4)}` : "–");
 const table = (filter: (r: Run) => boolean) => [
@@ -440,7 +469,7 @@ const md = [
   "",
   ...(SETS.length > 1 ? [`### Average over all ${SETS.length} sets`, "", ...table(() => true), ""] : []),
   ...SETS.flatMap((b) => [`### ${b.label}: ${b.task} (${ranking(loadGT(b.key)).length} ranked listings)`, "", ...table((r) => r.set === b.key), ""]),
-  "Scores are as of this run; /benchmark → Results recomputes them from the current ground truth.",
+  "Scores are as of this run. /benchmark → Results re-scores them against the current ground truth when one exists, otherwise against the snapshot stored with the run.",
   "",
 ].join("\n");
 const mdFile = path.join(HERE, "web-benchmark.md");

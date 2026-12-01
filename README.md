@@ -15,7 +15,8 @@
 
 ## 📘 What it is
 
-A study prototype with two parts:
+An experiment in how shopping could work once agents do it, built in the elective **Products for Agents** at
+[CDTM](https://cdtm.com) (Center for Digital Technology and Management). It has two parts:
 
 - **An agent-native shop.** About 450 demo listings (chests of drawers, lamps, tables, rugs) for a fictional Munich
   marketplace, in one structured database where every product photo is transcribed into attributes.

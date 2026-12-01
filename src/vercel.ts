@@ -19,6 +19,13 @@ const gtDst = path.join(tmp, "benchmark");
 if (fs.existsSync(gtSrc) && !fs.existsSync(gtDst)) {
   fs.mkdirSync(gtDst, { recursive: true });
   for (const f of fs.readdirSync(gtSrc)) if (f.endsWith(".json")) fs.copyFileSync(path.join(gtSrc, f), path.join(gtDst, f));
+} else if (!fs.existsSync(gtDst)) {
+  // A git deploy has no personal ground truth: seed it from the snapshot stored with the newest benchmark run.
+  const dir = path.join(root, "eval", "results");
+  const latest = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.startsWith("taste-benchmark-") && f.endsWith(".json")).sort().pop() : undefined;
+  const snap: Record<string, unknown> = latest ? JSON.parse(fs.readFileSync(path.join(dir, latest), "utf8")).ground_truth ?? {} : {};
+  fs.mkdirSync(gtDst, { recursive: true });
+  for (const [set, g] of Object.entries(snap)) fs.writeFileSync(path.join(gtDst, set === "kommode" ? "ground-truth.json" : `ground-truth-${set}.json`), JSON.stringify(g));
 }
 process.env.TASTE_ROOT ??= root;
 process.env.TASTE_DATA_DIR ??= tmp;
